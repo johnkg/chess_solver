@@ -133,61 +133,84 @@ class PiecePainter extends CustomPainter {
     ..cubicTo(67, 68, 60, 62, 60, 50)
     ..close();
 
+  // A narrow band of reflected light at the right edge rounds the body.
+  static const _ivory = LinearGradient(
+    colors: [
+      Color(0xFFC5BBA6), Color(0xFFFFFAEA), Color(0xFFFFFFFF),
+      Color(0xFFF4EEDD), Color(0xFFA69B85), Color(0xFFE0D8C5),
+    ],
+    stops: [0, .16, .31, .55, .88, 1],
+  );
+  static const _ebony = LinearGradient(
+    colors: [
+      Color(0xFF192026), Color(0xFF49545C), Color(0xFF79858E),
+      Color(0xFF303940), Color(0xFF0C1015), Color(0xFF434D55),
+    ],
+    stops: [0, .17, .29, .49, .85, 1],
+  );
+
+  static void _shade(Canvas canvas, Path path, bool isWhite) {
+    final bounds = path.getBounds();
+    final band = bounds.width > bounds.height * 2;
+    // Round finials and heads catch a smaller, more focused highlight.
+    final round = bounds.width <= 12 ||
+        (bounds.width <= 24 && bounds.height >= bounds.width);
+    final Gradient surface = round
+        ? RadialGradient(
+            center: const Alignment(-.35, -.45),
+            radius: .77,
+            colors: isWhite
+                ? const [Color(0xFFFFFFFF), Color(0xFFFFFAEB), Color(0xFFACA18A)]
+                : const [Color(0xFFABB6BF), Color(0xFF48525B), Color(0xFF0D1116)],
+            stops: const [0, .38, 1],
+          )
+        : (isWhite ? _ivory : _ebony);
+    canvas.drawPath(path, Paint()..shader = surface.createShader(bounds));
+    if (round) return;
+
+    // Light grazes the top of each moulding. Recesses under the collar
+    // darken the top of the stem.
+    final relief = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: band
+          ? const [Color(0xA6FFFFFF), Color(0x00FFFFFF), Color(0x650C0905)]
+          : const [Color(0x770C0905), Color(0x000C0905), Color(0x000C0905), Color(0x420C0905)],
+      stops: band ? const [0, .45, 1] : const [0, .24, .82, 1],
+    );
+    canvas.drawPath(path, Paint()..shader = relief.createShader(bounds));
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final type = pieceType(piece);
     final isWhite = pieceColor(piece) == white;
     final shapes = _shapes.putIfAbsent(type, () => _build(type));
-    final box = const Rect.fromLTWH(0, 0, 100, 100);
     canvas.save();
     canvas.scale(size.shortestSide / 100);
 
-    if (!flat) {
+    if (flat) {
+      final fill = Paint()..color = isWhite ? const Color(0xFFFFFFFF) : const Color(0xFF101A19);
+      for (final path in shapes) {
+        canvas.drawPath(path, fill);
+      }
+    } else {
       canvas.drawOval(
-        Rect.fromCenter(center: const Offset(52, 91), width: 62, height: 9),
-      Paint()
-          ..color = const Color(0x66000000)
+        const Rect.fromLTWH(20, 87, 70, 10),
+        Paint()
+          ..color = const Color(0x85000000)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
       );
+      for (final path in shapes) {
+        _shade(canvas, path, isWhite);
+      }
     }
 
-    final fill = flat
-        ? (Paint()..color = isWhite ? const Color(0xFFFFFFFF) : const Color(0xFF101A19))
-        : (Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.45, -0.55),
-        radius: 1.15,
-        colors: isWhite
-            ? const [Color(0xFFFFFFFF), Color(0xFFE9E2D0), Color(0xFFA39A84)]
-            : const [Color(0xFF72828A), Color(0xFF2E383C), Color(0xFF0B1113)],
-        stops: const [0, 0.5, 1],
-      ).createShader(box));
     final edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = flat ? 2.2 : 1.7
       ..strokeJoin = StrokeJoin.round
       ..color = isWhite ? const Color(0xFF2B2A26) : const Color(0xFF000000);
-    final gloss = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.55, -0.65),
-        radius: 0.55,
-        colors: [
-          Color(isWhite ? 0x99FFFFFF : 0x47FFFFFF),
-          const Color(0x00FFFFFF),
-        ],
-      ).createShader(box);
-
-    for (final p in shapes) {
-      canvas.drawPath(p, fill);
-    }
-    if (!flat) {
-      for (final p in shapes) {
-        canvas.save();
-        canvas.clipPath(p);
-        canvas.drawRect(box, gloss);
-        canvas.restore();
-      }
-    }
     for (final p in shapes) {
       canvas.drawPath(p, edge);
     }
