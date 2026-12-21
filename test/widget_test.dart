@@ -18,6 +18,24 @@ void main() {
     expect(find.text('Board'), findsWidgets);
   });
 
+  testWidgets('opening a lesson advances the preview on a small phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ChessSolverApp());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0 of '), findsOneWidget);
+    await tester.tap(find.text('Open lesson'));
+    await tester.pumpAndSettle();
+    expect(find.text('The pawn'), findsWidgets);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 of '), findsOneWidget);
+    expect(find.widgetWithText(Card, 'How pawns capture'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('viewed_lessons'), ['pawn']);
+  });
+
   testWidgets('tabs switch', (tester) async {
     // Phone-sized screen: the default 800x600 test view puts the status line
     // below the board, outside the lazily built ListView.

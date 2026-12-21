@@ -48,8 +48,8 @@ enum SideChoice {
 /// Preferences chosen on the Settings screen. Storage failures are ignored:
 /// the app still works, it just forgets between runs.
 class SettingsStore extends ChangeNotifier {
-  ThemeMode themeMode = ThemeMode.system;
-  BoardPalette palette = BoardPalette.slate;
+  ThemeMode themeMode = ThemeMode.dark;
+  BoardPalette palette = BoardPalette.green;
   PieceStyle pieces = PieceStyle.solid3d;
   Level defaultLevel = Level.casual;
   SideChoice defaultSide = SideChoice.white;

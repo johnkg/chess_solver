@@ -87,7 +87,6 @@ class BoardView extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Theme.of(context).colorScheme.onSurface, width: 2),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(children: children),
@@ -124,13 +123,13 @@ class BoardView extends StatelessWidget {
           if (lastMove.contains(sq)) ColoredBox(color: colors.lastMove),
           if (highlights.contains(sq)) ColoredBox(color: colors.pattern),
           if (selected == sq) ColoredBox(color: colors.selected),
-          if (prefs.showCoordinates && row == 7)
+          if (prefs.showCoordinates && cell >= 30 && row == 7)
             Positioned(
               right: 2,
               bottom: 0,
               child: Text('abcdefgh'[fileOf(sq)], style: labelStyle),
             ),
-          if (prefs.showCoordinates && col == 0)
+          if (prefs.showCoordinates && cell >= 30 && col == 0)
             Positioned(
               left: 2,
               top: 0,

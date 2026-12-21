@@ -7,7 +7,7 @@ const double boardMaxWidth = 520;
 const EdgeInsets screenPadding = EdgeInsets.fromLTRB(16, 4, 16, 24);
 
 /// Corner radius of cards and panels.
-const double cardRadius = 16;
+const double cardRadius = 12;
 
 /// Space between buttons or chips that wrap onto several lines.
 const double wrapSpacing = 8;

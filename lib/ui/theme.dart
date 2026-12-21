@@ -54,7 +54,7 @@ class BoardColors extends ThemeExtension<BoardColors> {
     final dark = brightness == Brightness.dark;
     final (l, d) = switch (palette) {
       BoardPalette.green => dark
-          ? (const Color(0xFFB9BDA0), const Color(0xFF5A7545))
+          ? (const Color(0xFFEEEED2), const Color(0xFF789958))
           : (const Color(0xFFEEEED2), const Color(0xFF769656)),
       _ => dark
           ? (const Color(0xFFC9B48F), const Color(0xFF8E6B4D))
@@ -79,7 +79,7 @@ class BoardColors extends ThemeExtension<BoardColors> {
 }
 
 /// Semantic colours beyond Material's scheme: right, wrong, and the single
-/// amber accent that means "look here".
+/// gold board accent that means "look here".
 @immutable
 class CoachColors extends ThemeExtension<CoachColors> {
   const CoachColors({
@@ -126,21 +126,21 @@ ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = dark
       ? const ColorScheme.dark(
-          primary: Color(0xFFF0B33A),
-          onPrimary: Color(0xFF1A1304),
-          secondary: Color(0xFF9DB0AC),
-          surface: Color(0xFF152120),
-          onSurface: Color(0xFFE8EFED),
-          onSurfaceVariant: Color(0xFF9DB0AC),
-          surfaceContainerHighest: Color(0xFF1D2D2B),
-          surfaceContainerHigh: Color(0xFF1D2D2B),
-          outline: Color(0xFF2A3E3B),
-          outlineVariant: Color(0xFF2A3E3B),
+          primary: Color(0xFF9BCD5D),
+          onPrimary: Color(0xFF19220F),
+          secondary: Color(0xFFC0BDB8),
+          surface: Color(0xFF302F2B),
+          onSurface: Color(0xFFFAF9F6),
+          onSurfaceVariant: Color(0xFFC0BDB8),
+          surfaceContainerHighest: Color(0xFF393834),
+          surfaceContainerHigh: Color(0xFF393834),
+          outline: Color(0xFF504F49),
+          outlineVariant: Color(0xFF504F49),
           error: Color(0xFFEE8A78),
         )
       : const ColorScheme.light(
-          primary: Color(0xFFE8A317),
-          onPrimary: Color(0xFF1A1304),
+          primary: Color(0xFF96C957),
+          onPrimary: Color(0xFF19220F),
           secondary: Color(0xFF4A5B58),
           surface: Color(0xFFFFFFFF),
           onSurface: Color(0xFF14211F),
@@ -151,7 +151,7 @@ ThemeData buildTheme(Brightness brightness) {
           outlineVariant: Color(0xFFCBD5D3),
           error: Color(0xFFB8412F),
         );
-  final page = dark ? const Color(0xFF0C1413) : const Color(0xFFECEFEE);
+  final page = dark ? const Color(0xFF242320) : const Color(0xFFF3F3ED);
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -224,16 +224,16 @@ ThemeData buildTheme(Brightness brightness) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: scheme.surfaceContainerHighest,
       side: BorderSide.none,
-      shape: const StadiumBorder(),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      showCheckmark: false,
       labelStyle: TextStyle(
         color: scheme.onSurfaceVariant,
         fontWeight: FontWeight.w600,
         fontSize: 13,
       ),
-      // A selected chip (a Learn filter, a move in a list) is dark with light text.
-      selectedColor: scheme.onSurface,
+      selectedColor: scheme.primary,
       secondaryLabelStyle: TextStyle(
-        color: scheme.surface,
+        color: scheme.onPrimary,
         fontWeight: FontWeight.w700,
         fontSize: 13,
       ),
@@ -253,12 +253,17 @@ ThemeData buildTheme(Brightness brightness) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: scheme.surfaceContainerHighest,
+      indicatorColor: scheme.primary.withValues(alpha: 0.16),
       height: 68,
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scheme.onSurface),
       ),
-      iconTheme: WidgetStatePropertyAll(IconThemeData(color: scheme.onSurface)),
+      iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+        size: 26,
+        color: states.contains(WidgetState.selected)
+            ? (dark ? scheme.primary : CoachColors.lightSet.good)
+            : scheme.onSurfaceVariant,
+      )),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Color(0xFFFFFFFF)),
