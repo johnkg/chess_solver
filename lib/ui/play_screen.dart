@@ -8,6 +8,7 @@ import '../engine/piece.dart';
 import '../engine/position.dart';
 import '../engine/review.dart';
 import 'board_view.dart';
+import 'coach_screen.dart';
 import 'game_viewer.dart';
 import 'layout.dart';
 import 'new_game_sheet.dart';
@@ -84,13 +85,43 @@ class _PlayScreenState extends State<PlayScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _openCoach() async {
+    if (!_game.assisted && !_game.fromSetUp) {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Practice with the coach?'),
+          content: const Text('Try moves, spot attacks and get advice on a copy of the board. '
+              'This game will become unrated. The clock pauses while you practice.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Start practice')),
+          ],
+        ),
+      );
+      if (!mounted || accepted != true) return;
+    }
+    if (!_game.isMyTurn) return;
+    final clock = _game.clock;
+    final position = _pos;
+    _game.assisted = true;
+    clock?.pause(DateTime.now());
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CoachScreen(position: position),
+      ));
+    } finally {
+      clock?.resume(DateTime.now());
+    }
+  }
+
   Future<void> _confirmResign() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Resign this game?'),
         content: Text(_game.assisted
-            ? 'You used hints or take-backs, so this game is not rated.'
+            ? 'This practice game will not affect your rating.'
             : 'A resignation counts as a loss in your rating.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep playing')),
@@ -193,6 +224,11 @@ class _PlayScreenState extends State<PlayScreen> {
               runSpacing: wrapSpacing,
               children: [
                 FilledButton.icon(
+                  onPressed: _game.isMyTurn ? _openCoach : null,
+                  icon: const Icon(Icons.school_rounded),
+                  label: const Text('Coach'),
+                ),
+                OutlinedButton.icon(
                   onPressed: _game.isMyTurn ? _game.hint : null,
                   icon: const Icon(Icons.lightbulb_outline),
                   label: Text(_game.isShowingFirstHint ? 'Show move' : 'Hint'),

@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:chess_solver/engine/piece.dart';
+import 'package:chess_solver/engine/position.dart';
 import 'package:chess_solver/ui/board_view.dart';
+import 'package:chess_solver/ui/coach_screen.dart';
 import 'package:chess_solver/ui/play_screen.dart';
 import 'package:chess_solver/ui/progress_store.dart';
 import 'package:chess_solver/ui/theme.dart';
@@ -40,6 +42,53 @@ void main() {
     }
     await tester.pumpAndSettle();
   }
+
+  test('coach prioritizes the checking piece for Black', () {
+    final scan = scanAttacks(Position.fromFen('4k3/8/8/8/8/8/8/K3R3 b - - 0 1'));
+    expect(scan.text, contains('Check from'));
+    expect(scan.arrows.single.from, parseSquare('e1'));
+    expect(scan.arrows.single.to, parseSquare('e8'));
+  });
+
+  testWidgets('coach previews moves without changing the live board', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Coach'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coach'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start practice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spot attacks'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('None of your pieces'), findsOneWidget);
+    await move(tester, 'e2', 'e4');
+    expect(find.text('You tried e4'), findsOneWidget);
+    expect(find.textContaining('One possible reply'), findsOneWidget);
+    await tester.tap(find.text('Try another move'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Suggest a move'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Best move'), findsOneWidget);
+    await tester.tap(find.text('Back to game'));
+    await tester.pumpAndSettle();
+    final board = tester.widget<BoardView>(find.byType(BoardView));
+    expect(board.position.toFen(), Position.start().toFen());
+    await tester.tap(find.text('Coach'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chess coach'), findsOneWidget);
+  });
+
+  testWidgets('coach recognizes a stalemate without suggesting a reply', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: CoachScreen(position: Position.fromFen('k7/8/2K5/1Q6/8/8/8/8 w - - 0 1')),
+    ));
+    await move(tester, 'b5', 'b6');
+    expect(find.textContaining('Stalemate.'), findsOneWidget);
+    expect(tester.widget<BoardView>(find.byType(BoardView)).arrows, isEmpty);
+  });
 
   testWidgets('hint: first the piece, then the move', (tester) async {
     await open(tester);

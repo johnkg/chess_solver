@@ -92,7 +92,7 @@ class PlayGame extends ChangeNotifier {
   int? flagged;
   bool resigned = false;
 
-  /// Hints or take-backs were used: the game is practice and not rated.
+  /// Coach practice, hints or take-backs were used: the game is practice and not rated.
   bool assisted = false;
   String? ratingNote;
 
@@ -385,7 +385,7 @@ class PlayGame extends ChangeNotifier {
       return;
     }
     if (assisted) {
-      ratingNote = 'Practice game (hints or take-backs used): rating unchanged.';
+      ratingNote = 'Practice game: rating unchanged.';
       return;
     }
     if (board.ply < _minPliesToRecord) return;
