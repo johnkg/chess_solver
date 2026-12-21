@@ -49,6 +49,16 @@ class PlayerBar extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         child: Row(
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              margin: const EdgeInsets.only(right: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: active ? scheme.primary : scheme.surfaceContainerHighest,
+              ),
+              child: CustomPaint(painter: PiecePainter(makePiece(king, 1 - capturedColor))),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

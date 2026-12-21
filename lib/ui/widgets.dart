@@ -40,7 +40,7 @@ class CoachCard extends StatelessWidget {
   }
 }
 
-/// Dark (or amber) call-to-action block at the top of a tab.
+/// Standard or highlighted call-to-action block at the top of a tab.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -60,20 +60,20 @@ class HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bg = amber ? scheme.primary : scheme.onSurface;
-    final fg = amber ? scheme.onPrimary : scheme.surface;
+    final bg = amber ? scheme.primary : scheme.surface;
+    final fg = amber ? scheme.onPrimary : scheme.onSurface;
     final theme = Theme.of(context).textTheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(cardRadius)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             eyebrow.toUpperCase(),
             style: theme.labelSmall?.copyWith(
-              color: amber ? fg : scheme.primary,
+              color: amber ? fg : scheme.brightness == Brightness.dark ? scheme.primary : context.coach.good,
               fontWeight: FontWeight.w700,
               letterSpacing: 1,
             ),
@@ -137,7 +137,7 @@ class RowCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: scheme.surfaceContainerHighest,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(cardRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(cardRadius),

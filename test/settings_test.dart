@@ -19,8 +19,8 @@ void main() {
   group('SettingsStore', () {
     test('defaults', () {
       final s = SettingsStore();
-      expect(s.themeMode, ThemeMode.system);
-      expect(s.palette, BoardPalette.slate);
+      expect(s.themeMode, ThemeMode.dark);
+      expect(s.palette, BoardPalette.green);
       expect(s.pieces, PieceStyle.solid3d);
       expect(s.defaultLevel, Level.casual);
       expect(s.defaultSide, SideChoice.white);
@@ -54,7 +54,7 @@ void main() {
       SharedPreferences.setMockInitialValues({'settings_theme': 'purple', 'settings_level': 'nobody'});
       final s = SettingsStore();
       await s.load();
-      expect(s.themeMode, ThemeMode.system);
+      expect(s.themeMode, ThemeMode.dark);
       expect(s.defaultLevel, Level.casual);
     });
 
@@ -78,16 +78,16 @@ void main() {
 
     testWidgets('the gear opens Settings and the theme changes at once', (tester) async {
       await openApp(tester);
-      expect(Theme.of(tester.element(find.byType(Scaffold).first)).brightness, Brightness.light);
+      expect(Theme.of(tester.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Appearance'.toUpperCase()), findsOneWidget);
-      await tester.tap(find.text('Dark'));
-      await tester.pumpAndSettle();
-      expect(Theme.of(tester.element(find.byType(Scaffold).last)).brightness, Brightness.dark);
       await tester.tap(find.text('Light'));
       await tester.pumpAndSettle();
       expect(Theme.of(tester.element(find.byType(Scaffold).last)).brightness, Brightness.light);
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(Theme.of(tester.element(find.byType(Scaffold).last)).brightness, Brightness.dark);
     });
 
     testWidgets('flat pieces and the board colors are used by every board', (tester) async {

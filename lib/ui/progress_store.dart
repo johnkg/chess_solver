@@ -137,9 +137,26 @@ class ProgressStore extends ChangeNotifier {
 
   bool isSolved(String id) => _solved.contains(id);
 
+  static const _viewedKey = 'viewed_lessons';
+  final Set<String> _viewed = {};
+
+  bool viewed(String id) => _viewed.contains(id);
+
+  Future<void> markViewed(String id) async {
+    if (!_viewed.add(id)) return;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_viewedKey, _viewed.toList());
+    } catch (_) {
+      // Keep the session progress if storage is unavailable.
+    }
+  }
+
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _viewed.addAll(prefs.getStringList(_viewedKey) ?? const <String>[]);
       _solved
         ..clear()
         ..addAll(prefs.getStringList(_key) ?? const <String>[]);

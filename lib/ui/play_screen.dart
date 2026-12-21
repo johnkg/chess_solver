@@ -146,8 +146,6 @@ class _PlayScreenState extends State<PlayScreen> {
         child: ListView(
           padding: screenPadding,
           children: [
-            RatingCard(progress: widget.progress),
-            gapMedium,
             _opponentRow(),
             gapMedium,
             BoardFrame(
@@ -236,6 +234,8 @@ class _PlayScreenState extends State<PlayScreen> {
               gapMedium,
               _reviewCard(context),
             ],
+            gapLarge,
+            RatingCard(progress: widget.progress),
           ],
         ),
       ),
@@ -313,7 +313,7 @@ class _PlayScreenState extends State<PlayScreen> {
       capturedColor: other,
       lead: value(mine) - value(theirs),
       clockMs: clock?.remaining(side, DateTime.now()),
-      active: clock != null && clock.running == side && !_game.isOver,
+      active: _pos.turn == side && !_game.isOver,
     );
   }
 
