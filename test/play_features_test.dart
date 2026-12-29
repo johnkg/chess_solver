@@ -56,6 +56,11 @@ void main() {
     expect(find.textContaining('1. Qg6  ·  Missed mate'), findsOneWidget);
     expect(find.textContaining('Deeper analysis may differ'), findsOneWidget);
     expect(board().position.toFen(), finished);
+    await tester.tap(find.text('Performance by phase'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0/1 matched the top score · 1 mistake'), findsOneWidget);
+    await tester.tap(find.text('Performance by phase'));
+    await tester.pumpAndSettle();
     final retry = find.textContaining('Retry 1.');
     await tester.ensureVisible(retry);
     await tester.tap(retry);
@@ -243,6 +248,7 @@ void main() {
     await tester.tap(find.text('Game review'));
     await tester.pumpAndSettle();
     expect(find.text('Your move ratings'), findsNothing);
+    expect(find.text('Performance by phase'), findsNothing);
     await tester.tap(find.text('Resign'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Resign').last);
@@ -251,6 +257,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('1. e4  ·  '), findsOneWidget);
     expect(find.textContaining('Not evaluated'), findsNothing);
+    await tester.tap(find.text('Performance by phase'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('/2 matched the top score'), findsOneWidget);
+    expect(find.textContaining('Too few moves'), findsOneWidget);
+    expect(find.text('No moves played'), findsNWidgets(2));
     expect(progress.games.length, 1);
     expect(progress.rating, lessThan(1000));
     expect(find.textContaining('Rating'), findsWidgets);

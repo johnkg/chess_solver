@@ -121,3 +121,60 @@ int? reviewAccuracy(List<ReviewEntry> entries) {
   }
   return (100 * (1 - lost / entries.length)).round();
 }
+
+enum GamePhase {
+  opening('Opening'),
+  middle('Middlegame'),
+  end('Endgame');
+
+  const GamePhase(this.label);
+  final String label;
+}
+
+/// Classify the position before the move, including custom starting positions.
+GamePhase phaseOf(Position position) {
+  final pieces = position.squares.where((piece) {
+    final type = pieceType(piece);
+    return type != empty && type != king && type != pawn;
+  }).length;
+  if (pieces <= 4) return GamePhase.end;
+  return position.fullmove <= 10 ? GamePhase.opening : GamePhase.middle;
+}
+
+class PhaseReport {
+  int _rated = 0;
+  int _top = 0;
+  int _mistakes = 0;
+  int _excluded = 0;
+
+  String get summary {
+    if (_rated == 0) {
+      return _excluded == 0 ? 'No moves played' : 'No comparable ratings';
+    }
+    final rate = _rated < 5
+        ? 'Too few moves for a rate'
+        : '${(100 * _top / _rated).round()}% matched';
+    final skipped = _excluded == 0 ? '' : ' · $_excluded excluded';
+    return '$_top/$_rated matched the top score · $_mistakes '
+        '${_mistakes == 1 ? 'mistake' : 'mistakes'}$skipped\n$rate';
+  }
+
+  void _add(ReviewEntry entry) {
+    final scores = entry.scores;
+    if (scores == null || (scores.best < 0 && isMateScore(scores.best))) {
+      _excluded++;
+      return;
+    }
+    _rated++;
+    if (scores.played == scores.best) _top++;
+    if (entry.isMistake) _mistakes++;
+  }
+}
+
+Map<GamePhase, PhaseReport> phaseReports(Iterable<ReviewEntry> entries) {
+  final reports = {for (final phase in GamePhase.values) phase: PhaseReport()};
+  for (final entry in entries) {
+    reports[phaseOf(Position.fromFen(entry.fen))]!._add(entry);
+  }
+  return reports;
+}
