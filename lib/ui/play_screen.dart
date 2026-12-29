@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../engine/clock.dart';
 import '../engine/piece.dart';
@@ -133,6 +134,22 @@ class _PlayScreenState extends State<PlayScreen> {
     if (confirmed == true && mounted) _game.resign();
   }
 
+  Future<void> _copyFen() async {
+    final fen = _pos.toFen();
+    var copied = false;
+    try {
+      await Clipboard.setData(ClipboardData(text: fen));
+      copied = true;
+    } catch (_) {
+      // Browsers can deny clipboard access. Offer manual selection below.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: copied ? const Text('Position copied as FEN') : SelectableText(fen),
+      duration: Duration(seconds: copied ? 2 : 15),
+    ));
+  }
+
   void _exportPgn() => showPgnExport(context, _game.pgnText());
 
   Future<void> _importPgn() async {
@@ -165,6 +182,8 @@ class _PlayScreenState extends State<PlayScreen> {
             onSelected: (v) {
               if (v == 'flip') {
                 setState(() => _reverseView = !_reverseView);
+              } else if (v == 'fen') {
+                unawaited(_copyFen());
               } else if (v == 'export') {
                 _exportPgn();
               } else {
@@ -173,6 +192,7 @@ class _PlayScreenState extends State<PlayScreen> {
             },
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'flip', child: Text('Flip board')),
+              const PopupMenuItem(value: 'fen', child: Text('Copy FEN')),
               PopupMenuItem(
                 value: 'export',
                 enabled: _game.board.ply > 0,
