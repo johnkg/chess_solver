@@ -18,11 +18,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<ProgressStore> open(WidgetTester tester, {Position? start}) async {
+  Future<ProgressStore> open(WidgetTester tester, {Position? start, DateTime Function()? now}) async {
     tester.view.physicalSize = const Size(390, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final progress = ProgressStore();
+    final progress = ProgressStore(now: now);
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(Brightness.light),
       home: PlayScreen(start: start, progress: progress, random: Random(1)),
@@ -280,8 +280,8 @@ void main() {
   });
 
   testWidgets('personal puzzles reject missing sides, unfinished games and invalid moves', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      home: PersonalPuzzles(kind: MistakeKind.missesMate, games: [
+    await tester.pumpWidget(MaterialApp(
+      home: PersonalPuzzles(progress: ProgressStore(), kind: MistakeKind.missesMate, games: const [
         '[FEN "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1"]\n\n1. Qg6 1/2-1/2',
         '[White "You"]\n[FEN "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1"]\n\n1. Qg6 *',
         '[White "You"]\n\n1. Qg6 1/2-1/2',
@@ -292,7 +292,8 @@ void main() {
   });
 
   testWidgets('recurring misses survive reload and show in finished Play and history', (tester) async {
-    final progress = await open(tester);
+    var clock = DateTime(2026, 1, 31, 23, 59);
+    final progress = await open(tester, now: () => clock);
     final pos = Position.fromFen('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1');
     final played = pos.legalMoves().firstWhere((m) => m.uci == 'g5g6');
     final result = assessMove(pos, played);
@@ -320,6 +321,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Puzzle 1 · White'), findsOneWidget);
     expect(find.textContaining('Puzzle 2'), findsNothing);
+    expect(find.text('New · Due now'), findsOneWidget);
     await tester.tap(find.textContaining('Puzzle 1 · White'));
     await tester.pumpAndSettle();
     expect(tester.widget<BoardView>(find.byType(BoardView)).position.toFen(), pos.toFen());
@@ -329,13 +331,18 @@ void main() {
     expect(find.textContaining('Solved!'), findsOneWidget);
     await tester.tap(find.text('Back to puzzles'));
     await tester.pumpAndSettle();
+    expect(find.text('Upcoming · Tomorrow'), findsOneWidget);
+    expect(progress.personalCard(pos.repetitionKey)?.box, 0);
+    expect(progress.srsCards, isEmpty);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(progress.savedGames, history);
     expect(progress.games, hasLength(1));
-    final restored = ProgressStore();
+    clock = DateTime(2026, 2, 1);
+    final restored = ProgressStore(now: () => clock);
     await restored.load();
     expect(restored.savedGames, progress.savedGames);
+    expect(restored.personalDue, 1);
     expect(restored.gamesWith(MistakeKind.missesMate), 2);
     await tester.tap(find.byTooltip('Your progress'));
     await tester.pumpAndSettle();
@@ -347,14 +354,23 @@ void main() {
     expect(find.text('3 of 4 saved games assessed'), findsOneWidget);
     expect(find.textContaining('2 of 3 games · Missed mate'), findsOneWidget);
     expect(restored.puzzleSources(MistakeKind.missesMate), hasLength(2));
-    await tester.ensureVisible(find.text('Practice from my games'));
+    final scheduled = find.text('Personal reviews · 1 due · 0 upcoming');
+    await tester.ensureVisible(scheduled);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Practice from my games'));
+    await tester.tap(scheduled);
     await tester.pumpAndSettle();
     expect(find.textContaining('Puzzle 1 · White'), findsOneWidget);
     expect(progress.savedGames, history);
+    expect(find.text('Due now'), findsOneWidget);
+    await tester.tap(find.textContaining('Puzzle 1 · White'));
+    await tester.pumpAndSettle();
+    await move(tester, 'g5', 'g7');
+    await tester.tap(find.text('Back to puzzles'));
+    await tester.pumpAndSettle();
+    expect(find.text('Upcoming · In 3 days'), findsOneWidget);
     await restored.reset();
     await restored.load();
+    expect(restored.scheduledGames, isEmpty);
     expect(restored.reviewedGames, 0);
     expect(restored.savedGames, isEmpty);
   });
