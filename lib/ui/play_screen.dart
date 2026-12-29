@@ -420,6 +420,34 @@ class _PlayScreenState extends State<PlayScreen> {
                     ),
                 ],
               ),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Performance by phase'),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Builder(
+                    builder: (_) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final row in phaseReports(entries).entries) ...[
+                          Text(row.key.label, style: theme.textTheme.titleSmall),
+                          Text(row.value.summary),
+                          gapSmall,
+                        ],
+                      ],
+                    ),
+                  ),
+                  Text(
+                    'Estimated before each move. Endgame takes priority when both sides '
+                    'together have at most four knights, bishops, rooks and queens in total. '
+                    'Otherwise moves 1–10 are opening and later moves are middlegame.\n\n'
+                    'Your 3-ply engine ratings include ties. Unrated moves and unavoidable '
+                    'mates are excluded. Percentages need five rated moves per phase. '
+                    'These are estimates.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ],
             for (final e in mistakes) ...[
               gapLarge,
