@@ -6,6 +6,7 @@ import 'package:chess_solver/engine/position.dart';
 import 'package:chess_solver/engine/review.dart';
 import 'package:chess_solver/ui/board_view.dart';
 import 'package:chess_solver/ui/coach_screen.dart';
+import 'package:chess_solver/ui/personal_puzzles.dart';
 import 'package:chess_solver/ui/play_screen.dart';
 import 'package:chess_solver/ui/progress_store.dart';
 import 'package:chess_solver/ui/theme.dart';
@@ -278,6 +279,18 @@ void main() {
     expect(find.textContaining('Too little evidence'), findsOneWidget);
   });
 
+  testWidgets('personal puzzles reject missing sides, unfinished games and invalid moves', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: PersonalPuzzles(kind: MistakeKind.missesMate, games: [
+        '[FEN "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1"]\n\n1. Qg6 1/2-1/2',
+        '[White "You"]\n[FEN "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1"]\n\n1. Qg6 *',
+        '[White "You"]\n\n1. Qg6 1/2-1/2',
+      ]),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No suitable position'), findsOneWidget);
+  });
+
   testWidgets('recurring misses survive reload and show in finished Play and history', (tester) async {
     final progress = await open(tester);
     final pos = Position.fromFen('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1');
@@ -288,7 +301,7 @@ void main() {
     await progress.saveGame(legacy);
     for (final day in [1, 1, 2]) {
       await progress.saveGame(
-        '[Date "2026.01.0$day"]\n[SetUp "1"]\n[FEN "${pos.toFen()}"]\n\n1. Qg6 1/2-1/2',
+        '[Date "2026.01.0$day"]\n[White "You"]\n[SetUp "1"]\n[FEN "${pos.toFen()}"]\n\n1. Qg6 1/2-1/2',
         entries: [miss, miss],
       );
     }
@@ -302,6 +315,24 @@ void main() {
     await tester.tap(find.text('Training focus'));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 of 3 games · Missed mate'), findsOneWidget);
+    final history = progress.savedGames;
+    await tester.tap(find.text('Practice from my games'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Puzzle 1 · White'), findsOneWidget);
+    expect(find.textContaining('Puzzle 2'), findsNothing);
+    await tester.tap(find.textContaining('Puzzle 1 · White'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<BoardView>(find.byType(BoardView)).position.toFen(), pos.toFen());
+    await move(tester, 'g5', 'g6');
+    expect(find.textContaining('Try again.'), findsOneWidget);
+    await move(tester, 'g5', 'h6');
+    expect(find.textContaining('Solved!'), findsOneWidget);
+    await tester.tap(find.text('Back to puzzles'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(progress.savedGames, history);
+    expect(progress.games, hasLength(1));
     final restored = ProgressStore();
     await restored.load();
     expect(restored.savedGames, progress.savedGames);
@@ -315,6 +346,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('3 of 4 saved games assessed'), findsOneWidget);
     expect(find.textContaining('2 of 3 games · Missed mate'), findsOneWidget);
+    expect(restored.puzzleSources(MistakeKind.missesMate), hasLength(2));
+    await tester.ensureVisible(find.text('Practice from my games'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Practice from my games'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Puzzle 1 · White'), findsOneWidget);
+    expect(progress.savedGames, history);
     await restored.reset();
     await restored.load();
     expect(restored.reviewedGames, 0);
