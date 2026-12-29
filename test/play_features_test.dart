@@ -8,6 +8,7 @@ import 'package:chess_solver/ui/play_screen.dart';
 import 'package:chess_solver/ui/progress_store.dart';
 import 'package:chess_solver/ui/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,6 +43,38 @@ void main() {
     }
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Copy FEN preserves the flipped position and selection', (tester) async {
+    await open(tester);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? copied;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+    BoardView board() => tester.widget<BoardView>(find.byType(BoardView));
+    final fen = board().position.toFen();
+    await tester.tap(find.byTooltip('Game options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flip board'));
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(find.byType(BoardView));
+    await tester.tapAt(rect.topLeft + const Offset(3.5, 1.5) * (rect.width / 8));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Game options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy FEN'));
+    await tester.pumpAndSettle();
+    expect(copied, fen);
+    expect(find.text('Position copied as FEN'), findsOneWidget);
+    expect(board().flipped, isTrue);
+    expect(board().selected, parseSquare('e2'));
+    expect(board().position.toFen(), fen);
+  });
 
   testWidgets('Play flips the board without changing position or selection', (tester) async {
     await open(tester);
