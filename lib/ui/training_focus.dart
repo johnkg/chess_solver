@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../engine/mistakes.dart';
+import 'personal_puzzles.dart';
 import 'progress_store.dart';
 
 class TrainingFocus extends StatelessWidget {
@@ -23,11 +24,19 @@ class TrainingFocus extends StatelessWidget {
         else if (recurring.isEmpty)
           const Text('No mistake type repeated across games. Keep playing to build your sample.')
         else
-          for (final kind in recurring)
+          for (final kind in recurring) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text('${progress.gamesWith(kind)} of $count games · ${_drill(kind)}'),
             ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.extension_outlined),
+              label: const Text('Practice from my games'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PersonalPuzzles(kind: kind, games: progress.puzzleSources(kind)),
+              )),
+            ),
+          ],
         Text(
           'Local 3-ply estimates from saved Play games, including practice. '
           'Older games without ratings are skipped. A mistake type must appear in at least '

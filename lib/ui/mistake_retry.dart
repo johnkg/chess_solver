@@ -10,9 +10,10 @@ import 'layout.dart';
 
 /// One move on a private copy of a finished game's position.
 class MistakeRetry extends StatefulWidget {
-  const MistakeRetry({super.key, required this.entry});
+  const MistakeRetry({super.key, required this.entry, this.fromPuzzles = false});
 
   final ReviewEntry entry;
+  final bool fromPuzzles;
 
   @override
   State<MistakeRetry> createState() => _MistakeRetryState();
@@ -95,7 +96,7 @@ class _MistakeRetryState extends State<MistakeRetry> {
               ),
             OutlinedButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Back to review'),
+              child: Text(widget.fromPuzzles ? 'Back to puzzles' : 'Back to review'),
             ),
           ],
         ),

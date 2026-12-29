@@ -41,6 +41,11 @@ class ProgressStore extends ChangeNotifier {
   int get reviewedGames => _training.length;
   int gamesWith(MistakeKind kind) => _training.values.where((kinds) => kinds.contains(kind)).length;
 
+  List<String> puzzleSources(MistakeKind kind) {
+    if (reviewedGames < 3 || gamesWith(kind) < 2) return const [];
+    return _saved.where((pgn) => _training[pgn]?.contains(kind) == true).take(3).toList();
+  }
+
   void _loadTraining(String? encoded) {
     _training.clear();
     if (encoded == null) return;
