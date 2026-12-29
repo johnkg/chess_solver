@@ -25,6 +25,7 @@ import 'review_snapshot.dart';
 import 'settings_screen.dart';
 import 'settings_store.dart';
 import 'theme.dart';
+import 'training_focus.dart';
 import 'widgets.dart';
 
 /// Play a game against the engine. After each of your moves it says whether
@@ -400,6 +401,7 @@ class _PlayScreenState extends State<PlayScreen> {
             if (!_game.isOver)
               Text(reviewSummary(entries))
             else ...[
+              TrainingFocus(progress: widget.progress),
               Text('${entries.length} reviewed · ${mistakes.length} to retry'),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
