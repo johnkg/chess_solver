@@ -12,6 +12,7 @@ import 'board_view.dart';
 import 'coach_screen.dart';
 import 'game_viewer.dart';
 import 'layout.dart';
+import 'mistake_retry.dart';
 import 'new_game_sheet.dart';
 import 'pgn_dialogs.dart';
 import 'play_game.dart';
@@ -398,6 +399,14 @@ class _PlayScreenState extends State<PlayScreen> {
             Text(reviewSummary(entries)),
             for (final e in mistakes) ...[
               gapLarge,
+              if (_game.isOver && e.mistake!.loss > 0)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.replay),
+                  label: Text('Retry ${e.number} ${e.san}'),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => MistakeRetry(entry: e),
+                  )),
+                ),
               ReviewSnapshot(entry: e, flipped: _game.player == black),
             ],
             if (mistakes.any((e) => e.missedKey != null)) ...[

@@ -15,14 +15,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<ProgressStore> open(WidgetTester tester) async {
+  Future<ProgressStore> open(WidgetTester tester, {Position? start}) async {
     tester.view.physicalSize = const Size(390, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final progress = ProgressStore();
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(Brightness.light),
-      home: PlayScreen(progress: progress, random: Random(1)),
+      home: PlayScreen(start: start, progress: progress, random: Random(1)),
     ));
     await tester.pumpAndSettle();
     return progress;
@@ -43,6 +43,41 @@ void main() {
     }
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Play retries a missed mate without altering the stalemate', (tester) async {
+    final start = Position.fromFen('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1');
+    final progress = await open(tester, start: start);
+    BoardView board() => tester.widget<BoardView>(find.byType(BoardView).first);
+    await move(tester, 'g5', 'g6');
+    final finished = board().position.toFen();
+    expect(board().position.legalMoves(), isEmpty);
+    final retry = find.textContaining('Retry 1.');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(board().position.toFen(), start.toFen());
+    expect(board().arrows, isEmpty);
+    await move(tester, 'g5', 'g6');
+    expect(find.textContaining('Try again.'), findsOneWidget);
+    expect(board().position.toFen(), start.toFen());
+    await move(tester, 'g5', 'g7');
+    expect(find.textContaining('Solved!'), findsOneWidget);
+    expect(board().position.isCheckmate, isTrue);
+    await tester.tap(find.text('Back to review'));
+    await tester.pumpAndSettle();
+    expect(board().position.toFen(), finished);
+    // Qh6# ties Qg7# even though the review arrow shows only one line.
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    await move(tester, 'g5', 'h6');
+    expect(find.textContaining('Solved!'), findsOneWidget);
+    expect(board().position.isCheckmate, isTrue);
+    await tester.tap(find.text('Back to review'));
+    await tester.pumpAndSettle();
+    expect(board().position.toFen(), finished);
+    expect(progress.savedGames, isEmpty);
+    expect(progress.games, isEmpty);
+  });
 
   testWidgets('Copy FEN preserves the flipped position and selection', (tester) async {
     await open(tester);

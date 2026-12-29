@@ -16,6 +16,9 @@ class Mistake {
   final Move played;
   final Move best;
 
+  /// Other legal moves tied with best in the original search.
+  final Set<Move> alternatives;
+
   /// The opponent's best answer to [played]; null for [MistakeKind.missesMate].
   final Move? reply;
 
@@ -28,6 +31,7 @@ class Mistake {
     required this.kind,
     required this.played,
     required this.best,
+    this.alternatives = const {},
     required this.reply,
     required this.loss,
     required this.text,
@@ -105,6 +109,10 @@ Mistake? explainMistake(Position pos, Move played, {int depth = 3}) {
     kind: kind,
     played: played,
     best: best,
+    alternatives: {
+      for (final (move, score) in scored)
+        if (score == bestScore && move != best) move,
+    },
     reply: reply,
     loss: loss,
     text: text,
