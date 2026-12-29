@@ -43,6 +43,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Play flips the board without changing position or selection', (tester) async {
+    await open(tester);
+    BoardView board() => tester.widget<BoardView>(find.byType(BoardView));
+    Future<void> flip() async {
+      await tester.tap(find.byTooltip('Game options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Flip board'));
+      await tester.pumpAndSettle();
+    }
+
+    final fen = board().position.toFen();
+    expect(board().flipped, isFalse);
+    await flip();
+    expect(board().flipped, isTrue);
+    final rect = tester.getRect(find.byType(BoardView));
+    final cell = rect.width / 8;
+    // e2 is fourth from the left and second from the top with Black below.
+    await tester.tapAt(rect.topLeft + Offset(3.5 * cell, 1.5 * cell));
+    await tester.pump();
+    expect(board().selected, parseSquare('e2'));
+    await flip();
+    expect(board().flipped, isFalse);
+    expect(board().selected, parseSquare('e2'));
+    expect(board().position.toFen(), fen);
+  });
+
   test('coach prioritizes the checking piece for Black', () {
     final scan = scanAttacks(Position.fromFen('4k3/8/8/8/8/8/8/K3R3 b - - 0 1'));
     expect(scan.text, contains('Check from'));
