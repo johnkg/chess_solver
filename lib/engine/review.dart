@@ -5,6 +5,7 @@ import 'move.dart';
 import 'piece.dart';
 import 'position.dart';
 import 'san.dart';
+import 'search.dart';
 
 /// Key under which forced-mate misses are tracked (mate-in-2 and -3 puzzles
 /// have no [Idea]).
@@ -27,6 +28,7 @@ class ReviewEntry {
 
   /// Null when the move was fine.
   final Mistake? mistake;
+  final MoveScores? scores;
 
   /// What the player should have found, as a [weakKey]; null if the move was
   /// fine or the lesson is not one we can drill (for example allowing mate).
@@ -37,6 +39,7 @@ class ReviewEntry {
     required this.number,
     required this.san,
     required this.fen,
+    this.scores,
     required this.mistake,
     required this.missedKey,
   });
@@ -51,6 +54,7 @@ ReviewEntry reviewMove(
   Position before,
   Move played, {
   required int ply,
+  MoveScores? scores,
   required Mistake? mistake,
 }) {
   final m = mistake;
@@ -66,9 +70,29 @@ ReviewEntry reviewMove(
     number: before.turn == white ? '${before.fullmove}.' : '${before.fullmove}...',
     san: san(before, played),
     fen: before.toFen(),
+    scores: scores,
     mistake: m,
     missedKey: key,
   );
+}
+
+/// Compare only normal scores in centipawns. Mate scores encode distance.
+String moveClassification(MoveScores? scores) {
+  if (scores == null) return 'Not evaluated';
+  final best = scores.best;
+  final played = scores.played;
+  if (isMateScore(best) && best < 0) return 'Mate unavoidable';
+  if (isMateScore(played) && played > 0) {
+    return played == best ? 'Best · Forces mate' : 'Forces mate in more moves';
+  }
+  if (isMateScore(best)) {
+    return isMateScore(played) ? 'Missed mate · Allows mate' : 'Missed mate';
+  }
+  if (isMateScore(played)) return 'Allows mate';
+  final loss = best - played;
+  if (loss == 0) return 'Best';
+  final label = loss < mistakeThreshold ? 'Within margin' : 'Mistake';
+  return '$label · $loss cp loss';
 }
 
 /// One line on how the game went.

@@ -303,8 +303,15 @@ class PlayGame extends ChangeNotifier {
     _notify();
     await Future<void>.delayed(_paintDelay);
     if (_disposed || gameId != _gameId) return;
-    final mistake = explainMistake(before, move);
-    final entry = reviewMove(before, move, ply: board.ply - 1, mistake: mistake);
+    final assessment = assessMove(before, move);
+    final mistake = assessment.mistake;
+    final entry = reviewMove(
+      before,
+      move,
+      ply: board.ply - 1,
+      mistake: mistake,
+      scores: assessment.scores,
+    );
     entries.add(entry);
     final missedKey = entry.missedKey;
     if (missedKey != null) progress.recordMiss(missedKey);

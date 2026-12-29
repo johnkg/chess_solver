@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../engine/clock.dart';
+import '../engine/mistakes.dart' show mistakeThreshold;
 import '../engine/piece.dart';
 import '../engine/position.dart';
 import '../engine/review.dart';
@@ -396,7 +397,30 @@ class _PlayScreenState extends State<PlayScreen> {
           children: [
             Text('Game review', style: theme.textTheme.titleMedium),
             gapTiny,
-            Text(reviewSummary(entries)),
+            if (!_game.isOver)
+              Text(reviewSummary(entries))
+            else ...[
+              Text('${entries.length} reviewed · ${mistakes.length} to retry'),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Your move ratings'),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Offline estimates from a 3-ply search. Deeper analysis may differ. '
+                    'Best includes ties. Loss is measured against the top move for your side '
+                    'in centipawns (100 cp = 1 pawn). Below $mistakeThreshold cp is within '
+                    'margin. Mate lines are rated separately.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  for (final e in entries)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text('${e.number} ${e.san}  ·  ${moveClassification(e.scores)}'),
+                    ),
+                ],
+              ),
+            ],
             for (final e in mistakes) ...[
               gapLarge,
               if (_game.isOver && e.mistake!.loss > 0)

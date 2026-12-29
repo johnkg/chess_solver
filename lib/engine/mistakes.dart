@@ -53,6 +53,14 @@ List<(Move, int)> scoreMoves(Position pos, int depth) => [
 /// Null if [played] is fine; otherwise why it is bad. [played] must be a
 /// legal move in [pos].
 Mistake? explainMistake(Position pos, Move played, {int depth = 3}) {
+  return assessMove(pos, played, depth: depth).mistake;
+}
+
+/// Both scores are relative to the mover, including when Black plays.
+typedef MoveScores = ({int best, int played});
+
+/// Keep the scores even for sound moves without running a second search.
+({MoveScores scores, Mistake? mistake}) assessMove(Position pos, Move played, {int depth = 3}) {
   final scored = scoreMoves(pos, depth);
   var bestEntry = scored.first;
   for (final e in scored) {
@@ -61,6 +69,25 @@ Mistake? explainMistake(Position pos, Move played, {int depth = 3}) {
   final best = bestEntry.$1;
   final bestScore = bestEntry.$2;
   final playedScore = scored.firstWhere((e) => e.$1 == played).$2;
+  final scores = (best: bestScore, played: playedScore);
+  return (
+    scores: scores,
+    mistake: _explain(pos, played, depth, scored, best, scores),
+  );
+}
+
+Mistake? _explain(
+  Position pos,
+  Move played,
+  int depth,
+  List<(Move, int)> scored,
+  Move best,
+  MoveScores scores,
+) {
+  final bestScore = scores.best;
+  final playedScore = scores.played;
+  // Every move loses to mate. There is no escape to recommend.
+  if (isMateScore(bestScore) && bestScore < 0) return null;
   final loss = bestScore - playedScore;
   final s = pos.turn;
   final next = pos.makeMove(played);
@@ -87,6 +114,8 @@ Mistake? explainMistake(Position pos, Move played, {int depth = 3}) {
   String reason;
   if (kind == MistakeKind.missesMate) {
     reason = '$name misses a forced mate: $bestName.';
+  } else if (next.legalMoves().isEmpty) {
+    reason = '$name draws by stalemate.';
   } else {
     reply = bestMove(next, depth - 1)!.move;
     final replyName = san(next, reply);
