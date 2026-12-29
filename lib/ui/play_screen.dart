@@ -44,6 +44,7 @@ class PlayScreen extends StatefulWidget {
 
 class _PlayScreenState extends State<PlayScreen> {
   PlayGame? _gameState;
+  bool _reverseView = false;
   bool _showReview = false;
 
   PlayGame get _game => _gameState!;
@@ -159,10 +160,19 @@ class _PlayScreenState extends State<PlayScreen> {
           ProgressButton(progress: widget.progress),
           SettingsButton(progress: widget.progress),
           PopupMenuButton<String>(
-            tooltip: 'Game file',
+            tooltip: 'Game options',
             icon: const Icon(Icons.more_vert),
-            onSelected: (v) => v == 'export' ? _exportPgn() : _importPgn(),
+            onSelected: (v) {
+              if (v == 'flip') {
+                setState(() => _reverseView = !_reverseView);
+              } else if (v == 'export') {
+                _exportPgn();
+              } else {
+                _importPgn();
+              }
+            },
             itemBuilder: (context) => [
+              const PopupMenuItem(value: 'flip', child: Text('Flip board')),
               PopupMenuItem(
                 value: 'export',
                 enabled: _game.board.ply > 0,
@@ -182,11 +192,11 @@ class _PlayScreenState extends State<PlayScreen> {
             BoardFrame(
               child: Column(
                 children: [
-                  _bar(opponent: true),
+                  _bar(opponent: !_reverseView),
                   const SizedBox(height: 6),
                   BoardView(
                     position: _pos,
-                    flipped: _game.player == black,
+                    flipped: (_game.player == black) != _reverseView,
                     selected: _game.board.selected,
                     targets: _game.board.targets,
                     lastMove: _game.board.lastMoveSquares,
@@ -195,7 +205,7 @@ class _PlayScreenState extends State<PlayScreen> {
                     onTap: _game.onTap,
                   ),
                   const SizedBox(height: 6),
-                  _bar(opponent: false),
+                  _bar(opponent: _reverseView),
                 ],
               ),
             ),
@@ -335,7 +345,7 @@ class _PlayScreenState extends State<PlayScreen> {
     );
   }
 
-  /// The strip above (opponent) or below (you) the board.
+  /// The strip beside each side of the board, including when reversed.
   Widget _bar({required bool opponent}) {
     final side = opponent ? 1 - _game.player : _game.player;
     final other = 1 - side;
