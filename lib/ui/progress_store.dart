@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../engine/daily.dart';
 import '../engine/mistakes.dart';
 import '../engine/rating.dart';
 import '../engine/review.dart';
@@ -11,6 +12,67 @@ import '../engine/srs.dart';
 /// Remembers which puzzles are solved. Storage failures are ignored: the
 /// app still works, it just forgets between runs.
 class ProgressStore extends ChangeNotifier {
+  ProgressStore({this.now});
+
+  final DateTime Function()? now;
+  int get today => dayNumber(now?.call() ?? DateTime.now());
+
+  static const _personalKey = 'personal_reviews_v1';
+  final Map<String, ({String game, SrsCard card})> _personal = {};
+
+  SrsCard? personalCard(String id) => _personal[id]?.card;
+  List<String> get scheduledGames => _personal.values.map((v) => v.game).toSet().toList();
+  bool scheduledIn(String id, String game) => _personal[id]?.game == game;
+  int get personalDue => _personal.values.where((v) => v.card.due <= today).length;
+  int get personalUpcoming => _personal.length - personalDue;
+
+  // The original game mistake counts as the initial miss. A clean
+  // first practice therefore starts at three days, capped at thirty.
+  Future<void> reviewPersonal(String id, String game, {required bool clean}) async {
+    final day = today;
+    final previous = personalCard(id);
+    if (!_saved.contains(game) || (previous != null && previous.due > day)) return;
+    final box = clean ? ((previous?.box ?? 0) + 1).clamp(0, srsIntervals.length - 1).toInt() : 0;
+    final card = SrsCard(box: box, due: day + srsIntervals[box]);
+    _personal[id] = (game: game, card: card);
+    notifyListeners();
+    try {
+      await _savePersonal(await SharedPreferences.getInstance());
+    } catch (_) {
+      // Session-only when storage is unavailable.
+    }
+  }
+
+  Future<void> _savePersonal(SharedPreferences prefs) async {
+    await prefs.setString(_personalKey, jsonEncode({
+      for (final game in scheduledGames)
+        game: [
+          for (final e in _personal.entries)
+            if (e.value.game == game) e.value.card.encode(e.key),
+        ],
+    }));
+  }
+
+  void _loadPersonal(String? encoded) {
+    _personal.clear();
+    if (encoded == null) return;
+    try {
+      final data = jsonDecode(encoded);
+      if (data is! Map) return;
+      for (final game in _saved) {
+        final rows = data[game];
+        if (rows is! List) continue;
+        for (final row in rows.whereType<String>()) {
+          if (SrsCard.decode(row) case (final id, final card)) {
+            _personal[id] = (game: game, card: card);
+          }
+        }
+      }
+    } on FormatException {
+      // A malformed review schedule must not affect PGN history.
+    }
+  }
+
   /// Puzzle ids were renumbered when the library grew, so earlier saved marks
   /// (key 'solved_puzzles') are not read any more.
   static const String _key = 'solved_puzzles_v10';
@@ -129,6 +191,7 @@ class ProgressStore extends ChangeNotifier {
       ..remove(pgn)
       ..insert(0, pgn);
     if (_saved.length > savedGameLimit) _saved.removeRange(savedGameLimit, _saved.length);
+    _personal.removeWhere((_, value) => !_saved.contains(value.game));
     _training.removeWhere((key, _) => !_saved.contains(key));
     if (entries.isNotEmpty && entries.every((entry) => entry.scores != null)) {
       _training[pgn] = {
@@ -140,6 +203,7 @@ class ProgressStore extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(_savedKey, _saved);
+      await _savePersonal(prefs);
       await prefs.setString(_trainingKey, jsonEncode({
         for (final e in _training.entries) e.key: [for (final kind in e.value) kind.name],
       }));
@@ -235,6 +299,7 @@ class ProgressStore extends ChangeNotifier {
         ..clear()
         ..addAll(prefs.getStringList(_savedKey) ?? const <String>[]);
       _loadTraining(prefs.getString(_trainingKey));
+      _loadPersonal(prefs.getString(_personalKey));
       notifyListeners();
     } catch (_) {
       // No storage available.
@@ -321,6 +386,7 @@ class ProgressStore extends ChangeNotifier {
     _games.clear();
     _daily.clear();
     _srs.clear();
+    _personal.clear();
     _saved.clear();
     _training.clear();
     _learned = 0;
@@ -337,6 +403,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.remove(_rushKey);
       await prefs.remove(_savedKey);
       await prefs.remove(_trainingKey);
+      await prefs.remove(_personalKey);
     } catch (_) {
       // No storage available.
     }

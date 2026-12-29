@@ -10,10 +10,11 @@ import 'layout.dart';
 
 /// One move on a private copy of a finished game's position.
 class MistakeRetry extends StatefulWidget {
-  const MistakeRetry({super.key, required this.entry, this.fromPuzzles = false});
+  const MistakeRetry({super.key, required this.entry, this.fromPuzzles = false, this.onFirstTry});
 
   final ReviewEntry entry;
   final bool fromPuzzles;
+  final ValueChanged<bool>? onFirstTry;
 
   @override
   State<MistakeRetry> createState() => _MistakeRetryState();
@@ -24,6 +25,13 @@ class _MistakeRetryState extends State<MistakeRetry> {
   late final _legal = _before.legalMoves().toList();
   int? _selected;
   Move? _solution;
+  bool _attempted = false;
+
+  void _record(bool clean) {
+    if (_attempted) return;
+    _attempted = true;
+    widget.onFirstTry?.call(clean);
+  }
   String? _feedback;
 
   Future<void> _tap(int square) async {
@@ -53,9 +61,11 @@ class _MistakeRetryState extends State<MistakeRetry> {
     if (!mounted || move == null) return;
     final mistake = widget.entry.mistake!;
     final name = san(_before, move);
+    final correct = move == mistake.best || mistake.alternatives.contains(move);
+    _record(correct);
     setState(() {
       _selected = null;
-      if (move == mistake.best || mistake.alternatives.contains(move)) {
+      if (correct) {
         _solution = move;
         _feedback = 'Solved! $name matches the top engine score.';
       } else {
@@ -89,6 +99,7 @@ class _MistakeRetryState extends State<MistakeRetry> {
             if (solution == null)
               TextButton(
                 onPressed: () => setState(() {
+                  _record(false);
                   _selected = widget.entry.mistake!.best.from;
                   _feedback = 'Try moving the highlighted piece.';
                 }),

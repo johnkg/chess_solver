@@ -19,6 +19,18 @@ class TrainingFocus extends StatelessWidget {
       subtitle: Text('$count of ${progress.savedGames.length} saved games assessed'),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ListenableBuilder(
+          listenable: progress,
+          builder: (context, _) => progress.scheduledGames.isEmpty
+              ? const SizedBox.shrink()
+              : OutlinedButton.icon(
+                  icon: const Icon(Icons.event_repeat),
+                  label: Text('Personal reviews · ${progress.personalDue} due · ${progress.personalUpcoming} upcoming'),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => PersonalPuzzles(progress: progress, games: progress.scheduledGames),
+                  )),
+                ),
+        ),
         if (count < 3)
           const Text('Too little evidence. Finish at least 3 assessed games in Play.')
         else if (recurring.isEmpty)
@@ -33,7 +45,7 @@ class TrainingFocus extends StatelessWidget {
               icon: const Icon(Icons.extension_outlined),
               label: const Text('Practice from my games'),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => PersonalPuzzles(kind: kind, games: progress.puzzleSources(kind)),
+                builder: (_) => PersonalPuzzles(progress: progress, kind: kind, games: progress.puzzleSources(kind)),
               )),
             ),
           ],
