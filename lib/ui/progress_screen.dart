@@ -16,6 +16,7 @@ import 'layout.dart';
 import 'line_trainer.dart' show lineProgressId;
 import 'progress_store.dart';
 import 'theme.dart';
+import 'training_focus.dart';
 import 'widgets.dart';
 
 const Set<Idea> _mateIdeas = {Idea.checkmate, Idea.backRankMate, Idea.smotheredMate, Idea.doubleCheck};
@@ -84,6 +85,7 @@ class ProgressScreen extends StatelessWidget {
                 SectionLabel('Badges · ${badges.where((b) => b.earned).length} of ${badges.length}'),
                 for (final b in badges) _BadgeRow(badge: b),
                 const SectionLabel('Games to review'),
+                TrainingFocus(progress: progress),
                 _SavedGames(progress: progress),
               ],
             );

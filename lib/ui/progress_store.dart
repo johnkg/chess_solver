@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../engine/mistakes.dart';
 import '../engine/rating.dart';
+import '../engine/review.dart';
 import '../engine/srs.dart';
 
 /// Remembers which puzzles are solved. Storage failures are ignored: the
@@ -16,6 +20,7 @@ class ProgressStore extends ChangeNotifier {
   static const String _dailyKey = 'daily_days';
   static const String _srsKey = 'srs_cards';
   static const String _rushKey = 'rush_best';
+  static const String _trainingKey = 'saved_training_v1';
   static const String _savedKey = 'saved_games';
   static const String _puzzleRatingKey = 'puzzle_rating';
   static const String _puzzleCountKey = 'puzzle_rated_count';
@@ -29,6 +34,29 @@ class ProgressStore extends ChangeNotifier {
   final Set<int> _daily = {};
   final Map<String, SrsCard> _srs = {};
   final List<String> _saved = [];
+
+  // Exact PGN keys follow the same deduplication and eviction as saved games.
+  final Map<String, Set<MistakeKind>> _training = {};
+
+  int get reviewedGames => _training.length;
+  int gamesWith(MistakeKind kind) => _training.values.where((kinds) => kinds.contains(kind)).length;
+
+  void _loadTraining(String? encoded) {
+    _training.clear();
+    if (encoded == null) return;
+    try {
+      final data = jsonDecode(encoded);
+      if (data is! Map) return;
+      for (final pgn in _saved) {
+        final names = data[pgn];
+        if (names is! List) continue;
+        final kinds = MistakeKind.values.where((kind) => names.contains(kind.name)).toSet();
+        if (kinds.length == names.length) _training[pgn] = kinds;
+      }
+    } on FormatException {
+      // The PGN history remains usable without its training summaries.
+    }
+  }
   int _rushBest = 0;
   int _puzzleRating = startRating;
   int _puzzlesRated = 0;
@@ -91,15 +119,25 @@ class ProgressStore extends ChangeNotifier {
   List<String> get savedGames => List.unmodifiable(_saved);
 
   /// Keeps a finished game's PGN for review later.
-  Future<void> saveGame(String pgn) async {
+  Future<void> saveGame(String pgn, {List<ReviewEntry> entries = const []}) async {
     _saved
       ..remove(pgn)
       ..insert(0, pgn);
     if (_saved.length > savedGameLimit) _saved.removeRange(savedGameLimit, _saved.length);
+    _training.removeWhere((key, _) => !_saved.contains(key));
+    if (entries.isNotEmpty && entries.every((entry) => entry.scores != null)) {
+      _training[pgn] = {
+        for (final entry in entries)
+          if (entry.mistake != null) entry.mistake!.kind,
+      };
+    }
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(_savedKey, _saved);
+      await prefs.setString(_trainingKey, jsonEncode({
+        for (final e in _training.entries) e.key: [for (final kind in e.value) kind.name],
+      }));
     } catch (_) {
       // No storage available.
     }
@@ -191,6 +229,7 @@ class ProgressStore extends ChangeNotifier {
       _saved
         ..clear()
         ..addAll(prefs.getStringList(_savedKey) ?? const <String>[]);
+      _loadTraining(prefs.getString(_trainingKey));
       notifyListeners();
     } catch (_) {
       // No storage available.
@@ -278,6 +317,7 @@ class ProgressStore extends ChangeNotifier {
     _daily.clear();
     _srs.clear();
     _saved.clear();
+    _training.clear();
     _learned = 0;
     _rushBest = 0;
     notifyListeners();
@@ -291,6 +331,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.remove('$_srsKey.learned');
       await prefs.remove(_rushKey);
       await prefs.remove(_savedKey);
+      await prefs.remove(_trainingKey);
     } catch (_) {
       // No storage available.
     }

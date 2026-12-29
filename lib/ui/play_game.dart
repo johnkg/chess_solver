@@ -8,6 +8,7 @@ import '../engine/engine.dart';
 import '../engine/explainer.dart';
 import '../engine/game_result.dart';
 import '../engine/mistakes.dart';
+import '../engine/move.dart';
 import '../engine/opponent.dart';
 import '../engine/pgn.dart';
 import '../engine/piece.dart';
@@ -212,9 +213,12 @@ class PlayGame extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  bool _handlingTap = false;
+
   void _onBoardChanged() {
     _notify();
-    _settle();
+    // A terminal player move needs its review entry before saving.
+    if (!_handlingTap) _settle();
   }
 
   /// Updates the clock display and ends the game when someone runs out of time
@@ -292,7 +296,13 @@ class PlayGame extends ChangeNotifier {
   Future<void> onTap(int square) async {
     if (!isMyTurn) return;
     final before = position;
-    final move = board.tap(square);
+    _handlingTap = true;
+    final Move? move;
+    try {
+      move = board.tap(square);
+    } finally {
+      _handlingTap = false;
+    }
     if (move == null) return;
     clock?.moved(player, DateTime.now());
     clock?.pause(DateTime.now()); // coach analysis is free
@@ -301,7 +311,7 @@ class PlayGame extends ChangeNotifier {
     coach = null;
     engineNote = null;
     _notify();
-    await Future<void>.delayed(_paintDelay);
+    if (!isOver) await Future<void>.delayed(_paintDelay);
     if (_disposed || gameId != _gameId) return;
     final assessment = assessMove(before, move);
     final mistake = assessment.mistake;
@@ -319,6 +329,7 @@ class PlayGame extends ChangeNotifier {
     clock?.resume(DateTime.now());
     if (isOver) {
       thinking = false;
+      _settle();
       _notify();
       return;
     }
@@ -386,7 +397,10 @@ class PlayGame extends ChangeNotifier {
     final result = score;
     if (result == null || _recorded) return;
     _recorded = true;
-    if (board.ply >= _minPliesToRecord) progress.saveGame(pgnText());
+    if (board.ply >= _minPliesToRecord) {
+      final played = (board.ply + (player == startPosition.turn ? 1 : 0)) ~/ 2;
+      progress.saveGame(pgnText(), entries: entries.length == played ? entries : const []);
+    }
     if (fromSetUp) {
       ratingNote = 'Game from a set-up position: rating unchanged.';
       return;

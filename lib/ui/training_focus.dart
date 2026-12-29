@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+
+import '../engine/mistakes.dart';
+import 'progress_store.dart';
+
+class TrainingFocus extends StatelessWidget {
+  const TrainingFocus({super.key, required this.progress});
+
+  final ProgressStore progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = progress.reviewedGames;
+    final recurring = MistakeKind.values.where((kind) => progress.gamesWith(kind) >= 2);
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: const Text('Training focus'),
+      subtitle: Text('$count of ${progress.savedGames.length} saved games assessed'),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (count < 3)
+          const Text('Too little evidence. Finish at least 3 assessed games in Play.')
+        else if (recurring.isEmpty)
+          const Text('No mistake type repeated across games. Keep playing to build your sample.')
+        else
+          for (final kind in recurring)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text('${progress.gamesWith(kind)} of $count games · ${_drill(kind)}'),
+            ),
+        Text(
+          'Local 3-ply estimates from saved Play games, including practice. '
+          'Older games without ratings are skipped. A mistake type must appear in at least '
+          '2 different games. Repeats within one game count once.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  String _drill(MistakeKind kind) => switch (kind) {
+    MistakeKind.missesMate => 'Missed mate. Solve three mate puzzles in Practice. '
+        'List every check before choosing a move.',
+    MistakeKind.allowsMate => 'Allowed mate. Replay a loss and pause before the final attack. '
+        'Find every opposing check and a safe escape square.',
+    MistakeKind.losesMaterial => 'Material loss. Retry a mistake and check which pieces '
+        'would be undefended after your move.',
+  };
+}

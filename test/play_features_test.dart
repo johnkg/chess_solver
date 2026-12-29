@@ -1,7 +1,9 @@
 import 'dart:math';
 
+import 'package:chess_solver/engine/mistakes.dart';
 import 'package:chess_solver/engine/piece.dart';
 import 'package:chess_solver/engine/position.dart';
+import 'package:chess_solver/engine/review.dart';
 import 'package:chess_solver/ui/board_view.dart';
 import 'package:chess_solver/ui/coach_screen.dart';
 import 'package:chess_solver/ui/play_screen.dart';
@@ -249,6 +251,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your move ratings'), findsNothing);
     expect(find.text('Performance by phase'), findsNothing);
+    expect(find.text('Training focus'), findsNothing);
     await tester.tap(find.text('Resign'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Resign').last);
@@ -269,5 +272,52 @@ void main() {
     expect(progress.savedGames, hasLength(1));
     expect(progress.savedGames.first, contains('1. e4'));
     expect(progress.savedGames.first, contains('[White "You"]'));
+    await tester.tap(find.text('Training focus'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 1 saved games assessed'), findsOneWidget);
+    expect(find.textContaining('Too little evidence'), findsOneWidget);
+  });
+
+  testWidgets('recurring misses survive reload and show in finished Play and history', (tester) async {
+    final progress = await open(tester);
+    final pos = Position.fromFen('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1');
+    final played = pos.legalMoves().firstWhere((m) => m.uci == 'g5g6');
+    final result = assessMove(pos, played);
+    final miss = reviewMove(pos, played, ply: 0, mistake: result.mistake, scores: result.scores);
+    const legacy = '1. d4 d5 1/2-1/2';
+    await progress.saveGame(legacy);
+    for (final day in [1, 1, 2]) {
+      await progress.saveGame(
+        '[Date "2026.01.0$day"]\n[SetUp "1"]\n[FEN "${pos.toFen()}"]\n\n1. Qg6 1/2-1/2',
+        entries: [miss, miss],
+      );
+    }
+    expect(progress.reviewedGames, 2);
+    expect(progress.gamesWith(MistakeKind.missesMate), 2);
+    await move(tester, 'e2', 'e4');
+    await tester.tap(find.text('Resign'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resign').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Training focus'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 of 3 games · Missed mate'), findsOneWidget);
+    final restored = ProgressStore();
+    await restored.load();
+    expect(restored.savedGames, progress.savedGames);
+    expect(restored.gamesWith(MistakeKind.missesMate), 2);
+    await tester.tap(find.byTooltip('Your progress'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Training focus'), 500,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Training focus'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 of 4 saved games assessed'), findsOneWidget);
+    expect(find.textContaining('2 of 3 games · Missed mate'), findsOneWidget);
+    await restored.reset();
+    await restored.load();
+    expect(restored.reviewedGames, 0);
+    expect(restored.savedGames, isEmpty);
   });
 }
