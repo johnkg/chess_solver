@@ -79,6 +79,7 @@ class TrainingFocus extends StatelessWidget {
   void _showActivity(BuildContext context) {
     final week = progress.personalWeek;
     final streak = progress.personalReviewStreak;
+    final positions = progress.weeklyPositions;
     final active = week.values.whereType<int>().where((n) => n > 0).length;
     final total = week.values.whereType<int>().fold(0, (a, b) => a + b);
     showDialog<void>(
@@ -132,6 +133,17 @@ class TrainingFocus extends StatelessWidget {
               },
             ),
             Text('$total reviews recorded · ${week.values.whereType<int>().length} of 7 days tracked'),
+            if (positions.distinct > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Distinct positions · ${positions.distinct}',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              if (positions.revisited > 0)
+                Text('Revisited on separate days · ${positions.revisited}')
+              else
+                const Text('Return when a position is due on another day to record a revisit.'),
+            ],
             const SizedBox(height: 12),
             for (final row in week.entries)
               Padding(

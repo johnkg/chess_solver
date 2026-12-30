@@ -342,6 +342,8 @@ void main() {
     expect(find.text('Recorded review streak · 1 day'), findsOneWidget);
     expect(find.text('2026-01-31 · 1'), findsOneWidget);
     expect(find.text('2026-01-30 · Untracked'), findsOneWidget);
+    expect(find.text('Distinct positions · 1'), findsOneWidget);
+    expect(find.textContaining('Revisited on separate days'), findsNothing);
     await tester.tap(find.text('Set weekly goal ▾'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('2 days'));
@@ -395,6 +397,8 @@ void main() {
     expect(find.text('2026-01-31 · 1'), findsOneWidget);
     expect(find.text('2 reviews recorded · 2 of 7 days tracked'), findsOneWidget);
     expect(find.text('2 of 2 active days · Goal met'), findsOneWidget);
+    expect(find.text('Distinct positions · 1'), findsOneWidget);
+    expect(find.text('Revisited on separate days · 1'), findsOneWidget);
     await tester.tap(find.text('Edit weekly goal ▾'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Off'));

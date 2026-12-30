@@ -56,6 +56,7 @@ void main() {
     final restored = ProgressStore(now: localClock);
     await restored.load();
     expect(restored.personalReviewStreak, 10);
+    expect(restored.weeklyPositions, (distinct: 1, revisited: 1));
     instant = instant.add(const Duration(days: 1));
     expect(restored.personalReviewStreak, 0);
     await restored.reviewPersonal('a', game, clean: true);
@@ -95,12 +96,17 @@ void main() {
     final restored = ProgressStore(now: () => clock);
     await restored.load();
     expect(restored.personalWeek.values, [1, 2, null, null, null, null, null]);
+    expect(restored.weeklyPositions, (distinct: 2, revisited: 1));
     clock = DateTime(2027, 1, 7);
     await restored.reviewPersonal('a', game, clean: true);
     expect(restored.personalWeek.values, [1, 0, 0, 0, 0, 0, 1]);
+    expect(restored.weeklyPositions, (distinct: 1, revisited: 1));
+    clock = DateTime(2027, 1, 8);
+    expect(restored.weeklyPositions, (distinct: 1, revisited: 0));
     await restored.reset();
     await restored.load();
     expect(restored.personalWeek.values, everyElement(isNull));
+    expect(restored.weeklyPositions, (distinct: 0, revisited: 0));
   });
 
   test('personal intervals cap, early attempts, reload, reset and source expiry', () async {
