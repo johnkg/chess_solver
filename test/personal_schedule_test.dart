@@ -1,8 +1,62 @@
+import 'dart:convert';
+
 import 'package:chess_solver/ui/progress_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('recorded days survive the weekly window and a local midnight', () async {
+    SharedPreferences.setMockInitialValues({});
+    // Model a local offset change across a short calendar day.
+    var instant = DateTime.utc(2026, 3, 8, 4, 59);
+    var offset = const Duration(hours: -5);
+    DateTime localClock() => instant.add(offset);
+    final store = ProgressStore(now: localClock);
+    const game = '1. e4 e5 1-0';
+    await store.saveGame(game);
+    expect(store.personalReviewStreak, isNull);
+    await store.reviewPersonal('a', game, clean: false);
+    await store.reviewPersonal('a', game, clean: true);
+    await store.reviewPersonal('b', game, clean: true);
+    expect(store.personalReviewStreak, 1);
+    instant = instant.add(const Duration(minutes: 1));
+    await store.reviewPersonal('b', game, clean: true); // Early.
+    expect(store.personalReviewStreak, 1);
+    expect(store.personalReviewedToday, 0);
+    await store.reviewPersonal('a', game, clean: false);
+    offset = const Duration(hours: -4);
+    instant = instant.add(const Duration(hours: 23));
+    for (var i = 3; i <= 10; i++) {
+      await store.reviewPersonal('a', game, clean: false);
+      expect(store.personalReviewStreak, i);
+      instant = instant.add(const Duration(days: 1));
+    }
+    final restored = ProgressStore(now: localClock);
+    await restored.load();
+    expect(restored.personalReviewStreak, 10);
+    instant = instant.add(const Duration(days: 1));
+    expect(restored.personalReviewStreak, 0);
+    await restored.reviewPersonal('a', game, clean: true);
+    expect(restored.personalReviewStreak, 1);
+    await restored.reset();
+    await restored.load();
+    expect(restored.personalReviewStreak, isNull);
+  });
+
+  test('upgrade uses logged dates and ignores the empty weekly boundary', () async {
+    final store = ProgressStore(now: () => DateTime(2026, 1, 1));
+    final day = store.today;
+    SharedPreferences.setMockInitialValues({
+      'personal_activity_v1': jsonEncode({
+        '${day - 2}': [],
+        '${day - 1}': ['a'],
+        '$day': ['a', 'b'],
+      }),
+    });
+    await store.load();
+    expect(store.personalReviewStreak, 2);
+  });
+
   test('local week keeps earlier attempts across reload and distinguishes unknown dates', () async {
     SharedPreferences.setMockInitialValues({});
     var clock = DateTime(2026, 12, 31, 23, 59);
