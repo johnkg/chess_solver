@@ -74,6 +74,19 @@ class ProgressStore extends ChangeNotifier {
     };
   }
 
+  /// Each day's set contains accepted new or due reviews only. Multiple
+  /// returns to a position still count as a single revisited position.
+  ({int distinct, int revisited}) get weeklyPositions {
+    final seen = <String>{};
+    final repeated = <String>{};
+    for (final day in personalWeek.keys) {
+      for (final id in _activity[day] ?? const <String>{}) {
+        if (!seen.add(id)) repeated.add(id);
+      }
+    }
+    return (distinct: seen.length, revisited: repeated.length);
+  }
+
   void _loadActivity(String? encoded) {
     _activity.clear();
     if (encoded == null) return;
