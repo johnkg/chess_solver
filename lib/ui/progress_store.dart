@@ -26,6 +26,16 @@ class ProgressStore extends ChangeNotifier {
   int get personalDue => _personal.values.where((v) => v.card.due <= today).length;
   int get personalUpcoming => _personal.length - personalDue;
 
+  /// One retained position per schedule update today, regardless of outcome.
+  /// reviewPersonal sets due to the local review day plus the box interval.
+  int get personalReviewedToday {
+    final day = today;
+    return _personal.values.where((item) {
+      final card = item.card;
+      return card.due - srsIntervals[card.box] == day;
+    }).length;
+  }
+
   // The original game mistake counts as the initial miss. A clean
   // first practice therefore starts at three days, capped at thirty.
   Future<void> reviewPersonal(String id, String game, {required bool clean}) async {

@@ -23,12 +23,23 @@ class TrainingFocus extends StatelessWidget {
           listenable: progress,
           builder: (context, _) => progress.scheduledGames.isEmpty
               ? const SizedBox.shrink()
-              : OutlinedButton.icon(
-                  icon: const Icon(Icons.event_repeat),
-                  label: Text('Personal reviews · ${progress.personalDue} due · ${progress.personalUpcoming} upcoming'),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => PersonalPuzzles(progress: progress, games: progress.scheduledGames),
-                  )),
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Personal puzzles reviewed today · ${progress.personalReviewedToday}'),
+                    Text(
+                      'Each saved position counts once on your local date. Misses and hints count. '
+                      'Retries and early practice add nothing.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.event_repeat),
+                      label: Text('Personal reviews · ${progress.personalDue} due · ${progress.personalUpcoming} upcoming'),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => PersonalPuzzles(progress: progress, games: progress.scheduledGames),
+                      )),
+                    ),
+                  ],
                 ),
         ),
         if (count < 3)

@@ -336,6 +336,7 @@ void main() {
     expect(progress.srsCards, isEmpty);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.text('Personal puzzles reviewed today · 1'), findsOneWidget);
     expect(progress.savedGames, history);
     expect(progress.games, hasLength(1));
     clock = DateTime(2026, 2, 1);
@@ -354,6 +355,7 @@ void main() {
     expect(find.text('3 of 4 saved games assessed'), findsOneWidget);
     expect(find.textContaining('2 of 3 games · Missed mate'), findsOneWidget);
     expect(restored.puzzleSources(MistakeKind.missesMate), hasLength(2));
+    expect(find.text('Personal puzzles reviewed today · 0'), findsOneWidget);
     final scheduled = find.text('Personal reviews · 1 due · 0 upcoming');
     await tester.ensureVisible(scheduled);
     await tester.pumpAndSettle();
@@ -368,6 +370,9 @@ void main() {
     await tester.tap(find.text('Back to puzzles'));
     await tester.pumpAndSettle();
     expect(find.text('Upcoming · In 3 days'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Personal puzzles reviewed today · 1'), findsOneWidget);
     await restored.reset();
     await restored.load();
     expect(restored.scheduledGames, isEmpty);
