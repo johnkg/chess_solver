@@ -3,6 +3,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('local week keeps earlier attempts across reload and distinguishes unknown dates', () async {
+    SharedPreferences.setMockInitialValues({});
+    var clock = DateTime(2026, 12, 31, 23, 59);
+    const game = '1. e4 e5 1-0';
+    final store = ProgressStore(now: () => clock);
+    await store.saveGame(game);
+    expect(store.personalWeek.values, everyElement(isNull));
+    await store.reviewPersonal('a', game, clean: false);
+    await store.reviewPersonal('a', game, clean: true);
+    await store.reviewPersonal('b', game, clean: true);
+    clock = DateTime(2027, 1, 1);
+    await store.reviewPersonal('a', game, clean: true);
+    await store.reviewPersonal('b', game, clean: false);
+    final restored = ProgressStore(now: () => clock);
+    await restored.load();
+    expect(restored.personalWeek.values, [1, 2, null, null, null, null, null]);
+    clock = DateTime(2027, 1, 7);
+    await restored.reviewPersonal('a', game, clean: true);
+    expect(restored.personalWeek.values, [1, 0, 0, 0, 0, 0, 1]);
+    await restored.reset();
+    await restored.load();
+    expect(restored.personalWeek.values, everyElement(isNull));
+  });
+
   test('personal intervals cap, early attempts, reload, reset and source expiry', () async {
     SharedPreferences.setMockInitialValues({});
     var clock = DateTime(2026, 2, 1);

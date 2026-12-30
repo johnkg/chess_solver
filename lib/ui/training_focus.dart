@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../engine/daily.dart';
 import '../engine/mistakes.dart';
 import 'personal_puzzles.dart';
 import 'progress_store.dart';
@@ -42,6 +43,11 @@ class TrainingFocus extends StatelessWidget {
                   ],
                 ),
         ),
+        TextButton.icon(
+          icon: const Icon(Icons.calendar_view_week),
+          label: const Text('Last 7 days'),
+          onPressed: () => _showActivity(context),
+        ),
         if (count < 3)
           const Text('Too little evidence. Finish at least 3 assessed games in Play.')
         else if (recurring.isEmpty)
@@ -67,6 +73,37 @@ class TrainingFocus extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
+    );
+  }
+
+  void _showActivity(BuildContext context) {
+    final week = progress.personalWeek;
+    final total = week.values.whereType<int>().fold(0, (a, b) => a + b);
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Personal puzzle activity'),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$total reviews recorded · ${week.values.whereType<int>().length} of 7 days tracked'),
+            const SizedBox(height: 12),
+            for (final row in week.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text('${dateOfDay(row.key).toIso8601String().substring(0, 10)} · ${row.value ?? "Untracked"}'),
+              ),
+            const SizedBox(height: 12),
+            const Text('Tracking starts with the first logged personal review. '
+                'Each new or due position counts once per local day, including a miss or hint. '
+                'Retries and early practice do not count.'),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        ],
+      ),
     );
   }
 
