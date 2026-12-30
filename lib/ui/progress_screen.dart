@@ -15,6 +15,7 @@ import 'game_viewer.dart';
 import 'labels.dart';
 import 'layout.dart';
 import 'line_trainer.dart' show lineProgressId;
+import 'mate_chances_screen.dart';
 import 'progress_store.dart';
 import 'theme.dart';
 import 'training_focus.dart';
@@ -388,6 +389,13 @@ class _SavedGames extends StatelessWidget {
                 )),
               ),
           ],
+        ),
+        ListTile(
+          title: const Text('Mate-in-one chances'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => MateChancesScreen(games: games, saved: progress.savedGames.length),
+          )),
         ),
         for (final g in games)
           RowCard(
