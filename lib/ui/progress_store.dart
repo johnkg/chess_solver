@@ -26,6 +26,22 @@ class ProgressStore extends ChangeNotifier {
   int get personalDue => _personal.values.where((v) => v.card.due <= today).length;
   int get personalUpcoming => _personal.length - personalDue;
 
+  // Keep dates for the ongoing run without extending puzzle ID retention.
+  static const _streakKey = 'personal_review_days_v1';
+  final Set<int> _reviewDays = {};
+
+  /// Null means tracking hasn't started. Today can still be completed.
+  int? get personalReviewStreak {
+    final day = today;
+    if (!_activity.keys.any((d) => d <= day)) return null;
+    final end = _reviewDays.contains(day) ? day : day - 1;
+    var length = 0;
+    while (_reviewDays.contains(end - length)) {
+      length++;
+    }
+    return length;
+  }
+
   static const _activityKey = 'personal_activity_v1';
   final Map<int, Set<String>> _activity = {};
 
@@ -93,6 +109,12 @@ class ProgressStore extends ChangeNotifier {
       _activity.putIfAbsent(oldest, () => <String>{});
     }
     _activity.putIfAbsent(day, () => <String>{}).add(id);
+    _reviewDays.add(day);
+    var start = day;
+    while (_reviewDays.contains(start - 1)) {
+      start--;
+    }
+    _reviewDays.removeWhere((d) => d < start);
     _personal[id] = (game: game, card: card);
     notifyListeners();
     try {
@@ -101,6 +123,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.setString(_activityKey, jsonEncode({
         for (final e in _activity.entries) e.key.toString(): e.value.toList(),
       }));
+      await prefs.setStringList(_streakKey, [for (final d in _reviewDays) d.toString()]);
     } catch (_) {
       // Session-only when storage is unavailable.
     }
@@ -364,6 +387,22 @@ class ProgressStore extends ChangeNotifier {
       _loadTraining(prefs.getString(_trainingKey));
       _loadPersonal(prefs.getString(_personalKey));
       _loadActivity(prefs.getString(_activityKey));
+      // Seed upgrades from actual logged days only. The empty boundary
+      // marker and the latest due dates are not evidence of reviews.
+      _reviewDays
+        ..clear()
+        ..addAll([
+          for (final e in _activity.entries)
+            if (e.value.isNotEmpty) e.key,
+        ]);
+      if (_reviewDays.isNotEmpty) {
+        final saved = prefs.getStringList(_streakKey) ?? const <String>[];
+        final older = saved.map(int.tryParse).whereType<int>().toSet();
+        var first = _reviewDays.reduce((a, b) => a < b ? a : b);
+        while (older.contains(first - 1)) {
+          _reviewDays.add(--first);
+        }
+      }
       notifyListeners();
     } catch (_) {
       // No storage available.
@@ -450,6 +489,7 @@ class ProgressStore extends ChangeNotifier {
     _games.clear();
     _daily.clear();
     _srs.clear();
+    _reviewDays.clear();
     _activity.clear();
     _personal.clear();
     _saved.clear();
@@ -469,6 +509,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.remove(_savedKey);
       await prefs.remove(_trainingKey);
       await prefs.remove(_activityKey);
+      await prefs.remove(_streakKey);
       await prefs.remove(_personalKey);
     } catch (_) {
       // No storage available.

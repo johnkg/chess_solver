@@ -78,6 +78,7 @@ class TrainingFocus extends StatelessWidget {
 
   void _showActivity(BuildContext context) {
     final week = progress.personalWeek;
+    final streak = progress.personalReviewStreak;
     final total = week.values.whereType<int>().fold(0, (a, b) => a + b);
     showDialog<void>(
       context: context,
@@ -87,6 +88,15 @@ class TrainingFocus extends StatelessWidget {
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              streak == null
+                  ? 'Review streak · Untracked'
+                  : 'Recorded review streak · $streak ${streak == 1 ? 'day' : 'days'}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const Text('One new or due review per local day keeps the streak going. '
+                'Yesterday’s run stays active through today. Streaks can exceed seven days. Untracked dates are unknown.'),
+            const SizedBox(height: 12),
             Text('$total reviews recorded · ${week.values.whereType<int>().length} of 7 days tracked'),
             const SizedBox(height: 12),
             for (final row in week.entries)

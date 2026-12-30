@@ -339,6 +339,7 @@ void main() {
     expect(find.text('Personal puzzles reviewed today · 1'), findsOneWidget);
     await tester.tap(find.text('Last 7 days'));
     await tester.pumpAndSettle();
+    expect(find.text('Recorded review streak · 1 day'), findsOneWidget);
     expect(find.text('2026-01-31 · 1'), findsOneWidget);
     expect(find.text('2026-01-30 · Untracked'), findsOneWidget);
     await tester.tap(find.text('Close'));
@@ -383,6 +384,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Last 7 days'));
     await tester.pumpAndSettle();
+    expect(find.text('Recorded review streak · 2 days'), findsOneWidget);
     expect(find.text('2026-02-01 · 1'), findsOneWidget);
     expect(find.text('2026-01-31 · 1'), findsOneWidget);
     expect(find.text('2 reviews recorded · 2 of 7 days tracked'), findsOneWidget);
