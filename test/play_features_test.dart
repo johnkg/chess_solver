@@ -342,6 +342,11 @@ void main() {
     expect(find.text('Recorded review streak · 1 day'), findsOneWidget);
     expect(find.text('2026-01-31 · 1'), findsOneWidget);
     expect(find.text('2026-01-30 · Untracked'), findsOneWidget);
+    await tester.tap(find.text('Set weekly goal ▾'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2 days'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2 active days'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(progress.savedGames, history);
@@ -351,6 +356,7 @@ void main() {
     await restored.load();
     expect(restored.savedGames, progress.savedGames);
     expect(restored.personalDue, 1);
+    expect(restored.goalDays, 2);
     expect(restored.gamesWith(MistakeKind.missesMate), 2);
     await tester.tap(find.byTooltip('Your progress'));
     await tester.pumpAndSettle();
@@ -388,6 +394,14 @@ void main() {
     expect(find.text('2026-02-01 · 1'), findsOneWidget);
     expect(find.text('2026-01-31 · 1'), findsOneWidget);
     expect(find.text('2 reviews recorded · 2 of 7 days tracked'), findsOneWidget);
+    expect(find.text('2 of 2 active days · Goal met'), findsOneWidget);
+    await tester.tap(find.text('Edit weekly goal ▾'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Off'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set weekly goal ▾'), findsOneWidget);
+    expect(progress.personalReviewStreak, 2);
+    expect(progress.savedGames, history);
     await restored.reset();
     await restored.load();
     expect(restored.scheduledGames, isEmpty);

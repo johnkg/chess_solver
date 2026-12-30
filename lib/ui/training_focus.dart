@@ -79,6 +79,7 @@ class TrainingFocus extends StatelessWidget {
   void _showActivity(BuildContext context) {
     final week = progress.personalWeek;
     final streak = progress.personalReviewStreak;
+    final active = week.values.whereType<int>().where((n) => n > 0).length;
     final total = week.values.whereType<int>().fold(0, (a, b) => a + b);
     showDialog<void>(
       context: context,
@@ -97,6 +98,39 @@ class TrainingFocus extends StatelessWidget {
             const Text('One new or due review per local day keeps the streak going. '
                 'Yesterday’s run stays active through today. Streaks can exceed seven days. Untracked dates are unknown.'),
             const SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: progress,
+              builder: (context, _) {
+                final goal = progress.goalDays;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PopupMenuButton<int>(
+                      initialValue: goal,
+                      tooltip: 'Edit weekly goal',
+                      onSelected: progress.setGoalDays,
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 0, child: Text('Off')),
+                        for (var n = 1; n <= 7; n++)
+                          PopupMenuItem(value: n, child: Text(n == 1 ? '1 day' : '$n days')),
+                      ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          goal == 0 ? 'Set weekly goal ▾' : 'Edit weekly goal ▾',
+                          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                        ),
+                      ),
+                    ),
+                    if (goal > 0)
+                      Text('$active of $goal active days${active >= goal ? ' · Goal met' : ''}'),
+                    const Text('Each day with a recorded review counts once in the last 7 local days. '
+                        'The goal tracks practice frequency. Your rating is separate.'),
+                    const SizedBox(height: 12),
+                  ],
+                );
+              },
+            ),
             Text('$total reviews recorded · ${week.values.whereType<int>().length} of 7 days tracked'),
             const SizedBox(height: 12),
             for (final row in week.entries)

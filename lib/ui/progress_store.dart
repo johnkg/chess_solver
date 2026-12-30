@@ -42,6 +42,24 @@ class ProgressStore extends ChangeNotifier {
     return length;
   }
 
+  static const _goalKey = 'personal_weekly_goal_days_v1';
+  int _goalDays = 0;
+
+  /// Zero means the optional rolling goal is off.
+  int get goalDays => _goalDays;
+
+  Future<void> setGoalDays(int days) async {
+    RangeError.checkValueInInterval(days, 0, 7);
+    _goalDays = days;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_goalKey, _goalDays);
+    } catch (_) {
+      // Session-only when storage is unavailable.
+    }
+  }
+
   static const _activityKey = 'personal_activity_v1';
   final Map<int, Set<String>> _activity = {};
 
@@ -387,6 +405,8 @@ class ProgressStore extends ChangeNotifier {
       _loadTraining(prefs.getString(_trainingKey));
       _loadPersonal(prefs.getString(_personalKey));
       _loadActivity(prefs.getString(_activityKey));
+      final goal = prefs.get(_goalKey);
+      _goalDays = goal is int && goal >= 1 && goal <= 7 ? goal : 0;
       // Seed upgrades from actual logged days only. The empty boundary
       // marker and the latest due dates are not evidence of reviews.
       _reviewDays
@@ -489,6 +509,7 @@ class ProgressStore extends ChangeNotifier {
     _games.clear();
     _daily.clear();
     _srs.clear();
+    _goalDays = 0;
     _reviewDays.clear();
     _activity.clear();
     _personal.clear();
@@ -509,6 +530,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.remove(_savedKey);
       await prefs.remove(_trainingKey);
       await prefs.remove(_activityKey);
+      await prefs.remove(_goalKey);
       await prefs.remove(_streakKey);
       await prefs.remove(_personalKey);
     } catch (_) {
