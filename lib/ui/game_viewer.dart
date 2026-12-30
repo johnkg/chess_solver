@@ -22,9 +22,10 @@ import 'widgets.dart';
 /// list to jump around, the best move on demand, and a review of one side's
 /// mistakes, and an eval bar and chart of who was winning at each move.
 class GameViewer extends StatefulWidget {
-  const GameViewer({super.key, required this.game, this.progress});
+  const GameViewer({super.key, required this.game, this.progress, this.initialPly = 0});
 
   final PgnGame game;
+  final int initialPly;
 
   /// When given, a review can add the ideas you missed to your weak spots.
   final ProgressStore? progress;
@@ -63,6 +64,7 @@ class _GameViewerState extends State<GameViewer> {
   @override
   void initState() {
     super.initState();
+    _ply = widget.initialPly.clamp(0, widget.game.moves.length);
     _evaluate();
   }
 
