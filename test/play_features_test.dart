@@ -92,6 +92,38 @@ void main() {
     expect(progress.games, isEmpty);
   });
 
+  testWidgets('Progress groups openings by side and replays the newest example', (tester) async {
+    final progress = await open(tester);
+    for (final pgn in [
+      '[White "You"]\n[Black "Older"]\n\n1. e4 e5 1-0',
+      '[Black "You"]\n\n1. e4 e5 0-1',
+      '[White "You"]\n\n1. d4 d5 1/2-1/2',
+      '1. e4 e5 1-0',
+      '[White "You"]\n\n1. e4 e5 *',
+      'unreadable',
+      '[White "You"]\n[Black "Recent"]\n\n1. e4 e5 0-1',
+    ]) {
+      await progress.saveGame(pgn);
+    }
+    final history = progress.savedGames;
+    await tester.tap(find.byTooltip('Your progress'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Recurring openings'), 400,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('4 of 7 saved games included'), findsOneWidget);
+    await tester.tap(find.text('Recurring openings'));
+    await tester.pumpAndSettle();
+    final replay = find.text('2 of 3 games as White · Replay latest');
+    await tester.ensureVisible(replay);
+    await tester.pumpAndSettle();
+    await tester.tap(replay);
+    await tester.pumpAndSettle();
+    expect(find.text('You – Recent'), findsOneWidget);
+    expect(progress.savedGames, history);
+    expect(progress.games, isEmpty);
+  });
+
   testWidgets('Copy FEN preserves the flipped position and selection', (tester) async {
     await open(tester);
     final messenger = tester.binding.defaultBinaryMessenger;

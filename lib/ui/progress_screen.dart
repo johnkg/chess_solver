@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../engine/achievements.dart';
 import '../engine/daily.dart';
 import '../engine/insight.dart';
+import '../engine/opening_pairs.dart';
 import '../engine/pgn.dart';
 import '../engine/rating.dart';
 import '../engine/review.dart';
@@ -356,13 +357,38 @@ class _SavedGames extends StatelessWidget {
         // A saved game that no longer parses is skipped.
       }
     }
-    if (games.isEmpty) {
+    if (progress.savedGames.isEmpty) {
       return const CoachCard(
         text: 'Finish a game in the Play tab and it shows up here, ready to review move by move.',
       );
     }
+    final pairs = OpeningPairs(games);
     return Column(
       children: [
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Recurring openings'),
+          subtitle: Text('${pairs.eligible} of ${progress.savedGames.length} saved games included'),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('First move pairs played at least twice on the same side. '
+                'Only readable, finished games from the standard start with both moves '
+                'and your side identified count.'),
+            if (pairs.eligible == 0)
+              const Text('No eligible games yet.')
+            else if (pairs.repeats.isEmpty)
+              const Text('No repeated pair yet.'),
+            for (final group in pairs.repeats)
+              ListTile(
+                title: Text('As ${group.key.side} · ${group.key.line}'),
+                subtitle: Text('${group.value.length} of ${pairs.totals[group.key.side]} games as ${group.key.side} · Replay latest'),
+                trailing: const Icon(Icons.replay),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => GameViewer(game: group.value.first, progress: progress),
+                )),
+              ),
+          ],
+        ),
         for (final g in games)
           RowCard(
             leading: const Icon(Icons.history_edu_outlined),
