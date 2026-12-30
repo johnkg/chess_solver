@@ -5,6 +5,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('weekly goal edits leave history, schedule and rating intact', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ProgressStore(now: () => DateTime(2027, 1, 2));
+    const game = '1. e4 e5 1-0';
+    await store.saveGame(game);
+    await store.reviewPersonal('a', game, clean: true);
+    final week = store.personalWeek;
+    final due = store.personalCard('a')!.due;
+    final rating = store.rating;
+    expect(store.goalDays, 0);
+    await store.setGoalDays(1);
+    await store.setGoalDays(7);
+    await store.load();
+    expect(store.goalDays, 7);
+    expect(store.personalWeek, week);
+    expect(store.personalCard('a')!.due, due);
+    expect(store.rating, rating);
+    await store.reset();
+    await store.load();
+    expect(store.goalDays, 0);
+  });
+
   test('recorded days survive the weekly window and a local midnight', () async {
     SharedPreferences.setMockInitialValues({});
     // Model a local offset change across a short calendar day.
