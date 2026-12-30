@@ -337,6 +337,12 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Personal puzzles reviewed today · 1'), findsOneWidget);
+    await tester.tap(find.text('Last 7 days'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026-01-31 · 1'), findsOneWidget);
+    expect(find.text('2026-01-30 · Untracked'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     expect(progress.savedGames, history);
     expect(progress.games, hasLength(1));
     clock = DateTime(2026, 2, 1);
@@ -373,6 +379,13 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Personal puzzles reviewed today · 1'), findsOneWidget);
+    await tester.ensureVisible(find.text('Last 7 days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Last 7 days'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026-02-01 · 1'), findsOneWidget);
+    expect(find.text('2026-01-31 · 1'), findsOneWidget);
+    expect(find.text('2 reviews recorded · 2 of 7 days tracked'), findsOneWidget);
     await restored.reset();
     await restored.load();
     expect(restored.scheduledGames, isEmpty);

@@ -26,10 +26,45 @@ class ProgressStore extends ChangeNotifier {
   int get personalDue => _personal.values.where((v) => v.card.due <= today).length;
   int get personalUpcoming => _personal.length - personalDue;
 
-  /// One retained position per schedule update today, regardless of outcome.
+  static const _activityKey = 'personal_activity_v1';
+  final Map<int, Set<String>> _activity = {};
+
+  /// Old schedules lose previous attempts when a card advances. Never
+  /// extrapolate past activity from the current schedule.
+  Map<int, int?> get personalWeek {
+    final day = today;
+    final first = _activity.keys.fold(day + 1, (a, b) => a < b ? a : b);
+    return {
+      for (var d = day; d > day - 7; d--)
+        d: d < first ? null : (_activity[d]?.length ?? 0),
+    };
+  }
+
+  void _loadActivity(String? encoded) {
+    _activity.clear();
+    if (encoded == null) return;
+    try {
+      final data = jsonDecode(encoded);
+      if (data is! Map) return;
+      for (final row in data.entries) {
+        final day = int.tryParse(row.key.toString());
+        final ids = row.value;
+        if (day == null || ids is! List || ids.any((id) => id is! String)) {
+          _activity.clear();
+          return;
+        }
+        _activity[day] = ids.cast<String>().toSet();
+      }
+    } on FormatException {
+      _activity.clear();
+    }
+  }
+
+  /// Before tracking starts, today's retained cards still provide evidence.
   /// reviewPersonal sets due to the local review day plus the box interval.
   int get personalReviewedToday {
     final day = today;
+    if (_activity.isNotEmpty) return _activity[day]?.length ?? 0;
     return _personal.values.where((item) {
       final card = item.card;
       return card.due - srsIntervals[card.box] == day;
@@ -44,10 +79,28 @@ class ProgressStore extends ChangeNotifier {
     if (!_saved.contains(game) || (previous != null && previous.due > day)) return;
     final box = clean ? ((previous?.box ?? 0) + 1).clamp(0, srsIntervals.length - 1).toInt() : 0;
     final card = SrsCard(box: box, due: day + srsIntervals[box]);
+    // Seed only today's verifiable schedule updates on upgrade.
+    if (_activity.isEmpty) {
+      _activity[day] = {
+        for (final e in _personal.entries)
+          if (e.value.card.due - srsIntervals[e.value.card.box] == day) e.key,
+      };
+    }
+    // Preserve the tracking boundary when the first logged day ages out.
+    final oldest = day - 6;
+    if (_activity.keys.any((d) => d < oldest)) {
+      _activity.removeWhere((d, _) => d < oldest);
+      _activity.putIfAbsent(oldest, () => <String>{});
+    }
+    _activity.putIfAbsent(day, () => <String>{}).add(id);
     _personal[id] = (game: game, card: card);
     notifyListeners();
     try {
-      await _savePersonal(await SharedPreferences.getInstance());
+      final prefs = await SharedPreferences.getInstance();
+      await _savePersonal(prefs);
+      await prefs.setString(_activityKey, jsonEncode({
+        for (final e in _activity.entries) e.key.toString(): e.value.toList(),
+      }));
     } catch (_) {
       // Session-only when storage is unavailable.
     }
@@ -310,6 +363,7 @@ class ProgressStore extends ChangeNotifier {
         ..addAll(prefs.getStringList(_savedKey) ?? const <String>[]);
       _loadTraining(prefs.getString(_trainingKey));
       _loadPersonal(prefs.getString(_personalKey));
+      _loadActivity(prefs.getString(_activityKey));
       notifyListeners();
     } catch (_) {
       // No storage available.
@@ -396,6 +450,7 @@ class ProgressStore extends ChangeNotifier {
     _games.clear();
     _daily.clear();
     _srs.clear();
+    _activity.clear();
     _personal.clear();
     _saved.clear();
     _training.clear();
@@ -413,6 +468,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.remove(_rushKey);
       await prefs.remove(_savedKey);
       await prefs.remove(_trainingKey);
+      await prefs.remove(_activityKey);
       await prefs.remove(_personalKey);
     } catch (_) {
       // No storage available.
