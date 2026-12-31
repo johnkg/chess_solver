@@ -16,6 +16,7 @@ import 'labels.dart';
 import 'layout.dart';
 import 'line_trainer.dart' show lineProgressId;
 import 'mate_chances_screen.dart';
+import 'opening_study.dart';
 import 'progress_store.dart';
 import 'theme.dart';
 import 'training_focus.dart';
@@ -379,7 +380,7 @@ class _SavedGames extends StatelessWidget {
               const Text('No eligible games yet.')
             else if (pairs.repeats.isEmpty)
               const Text('No repeated pair yet.'),
-            for (final group in pairs.repeats)
+            for (final group in pairs.repeats) ...[
               ListTile(
                 title: Text('As ${group.key.side} · ${group.key.line}'),
                 subtitle: Text('${group.value.length} of ${pairs.totals[group.key.side]} games as ${group.key.side} · Replay latest'),
@@ -388,6 +389,14 @@ class _SavedGames extends StatelessWidget {
                   builder: (_) => GameViewer(game: group.value.first, progress: progress),
                 )),
               ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.account_tree_outlined),
+                label: Text('Study as ${group.key.side} · ${group.key.line}'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => OpeningStudy(games: group.value),
+                )),
+              ),
+            ],
           ],
         ),
         ListTile(
