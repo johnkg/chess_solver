@@ -69,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Latest – You'), findsOneWidget);
     expect(board().position.toFen(), fen);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(board().position.toFen(), fen);
     await tester.tap(find.text('Previous move'));
@@ -98,7 +98,7 @@ void main() {
     );
     for (var i = 2; i < 20; i++) {
       final choice = find.text('1 of 1');
-      await tester.ensureVisible(choice);
+      await tester.scrollUntilVisible(choice, 220);
       await tester.pumpAndSettle();
       await tester.tap(choice);
       await tester.pumpAndSettle();
