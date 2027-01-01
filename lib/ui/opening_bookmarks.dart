@@ -70,7 +70,21 @@ class OpeningBookmarks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final saved = progress.bookmarks.reversed;
+    final today = progress.today;
+    var due = 0;
+    var unscheduled = 0;
+    for (final branch in saved) {
+      final day = progress.openingDue(branch.id);
+      if (day == null) {
+        unscheduled++;
+      } else if (day <= today) {
+        due++;
+      }
+    }
     return ExpansionTile(
+      subtitle: saved.isEmpty
+          ? null
+          : Text('$due due · $unscheduled new · ${saved.length - due - unscheduled} upcoming'),
       tilePadding: EdgeInsets.zero,
       title: Text('Opening bookmarks · ${saved.length}'),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -82,6 +96,7 @@ class OpeningBookmarks extends StatelessWidget {
               ? 'Open a recurring opening and tap the bookmark on a branch to save it here.'
               : 'Saved lines stay on this device even after a game leaves history.',
         ),
+        if (unscheduled > 0) const Text('New lines have no review date yet.'),
         for (final branch in saved)
           ListTile(
             title: Text(branch.line),

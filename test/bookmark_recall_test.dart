@@ -69,6 +69,7 @@ void main() {
         400,
         scrollable: find.byType(Scrollable).first,
       );
+      expect(find.text('0 due · 1 new · 0 upcoming'), findsOneWidget);
       await tap(tester, 'Opening bookmarks · 1');
       expect(find.text('Skipped invalid lines · 1'), findsOneWidget);
       expect(find.text('Unscheduled'), findsOneWidget);
@@ -99,10 +100,42 @@ void main() {
       final restored = ProgressStore(now: () => DateTime(2027, 1, 1));
       await restored.load();
       expect(restored.openingDue(id), restored.today);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('0 due · 0 new · 1 upcoming'), findsOneWidget);
       expect(snapshot(), before);
       expect(store.bookmarks.single.id, id);
     },
   );
+
+  testWidgets('Progress counts overdue and due lines once per saved side', (
+    tester,
+  ) async {
+    const white = 'w e2e4 e7e5';
+    const black = 'b e2e4 e7e5';
+    const later = 'w d2d4 d7d5';
+    final store = ProgressStore(now: () => DateTime(2027, 1, 1));
+    final day = store.today;
+    SharedPreferences.setMockInitialValues({
+      'opening_bookmarks_v1': <String>[
+        white, black, white, later, 'broken', 'w c2c4 e7e5',
+      ],
+      'opening_reviews_v1': <String>[
+        '$white:0:$day',
+        '$black:1:${day - 1}',
+        '$later:1:${day + 1}',
+        'b d2d4 d7d5:0:$day',
+      ],
+    });
+    await store.load();
+    await show(tester, ProgressScreen(progress: store));
+    await tester.scrollUntilVisible(
+      find.text('Opening bookmarks · 4'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('2 due · 1 new · 1 upcoming'), findsOneWidget);
+  });
 
   testWidgets('reveals and repeated attempts count once per saved position', (
     tester,
