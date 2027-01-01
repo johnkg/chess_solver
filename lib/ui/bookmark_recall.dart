@@ -10,9 +10,10 @@ import 'layout.dart';
 /// A session only reads the validated bookmark. Each question is anchored
 /// to its original position, even when retrying nonconsecutive turns.
 class BookmarkRecall extends StatefulWidget {
-  const BookmarkRecall({super.key, required this.branch});
+  const BookmarkRecall({super.key, required this.branch, this.onReview});
 
   final OpeningBookmark branch;
+  final Future<bool> Function(bool clean)? onReview;
 
   @override
   State<BookmarkRecall> createState() => _BookmarkRecallState();
@@ -26,6 +27,7 @@ class _BookmarkRecallState extends State<BookmarkRecall> {
   ];
   late List<int> _turns = _all;
   final _retry = <int>{};
+  bool _firstRun = true;
   int _index = 0;
   int? _selected;
   String? _message;
@@ -37,6 +39,7 @@ class _BookmarkRecallState extends State<BookmarkRecall> {
 
   void _start(List<int> turns) {
     setState(() {
+      _firstRun = false;
       _turns = turns;
       _retry.clear();
       _selected = null;
@@ -96,6 +99,15 @@ class _BookmarkRecallState extends State<BookmarkRecall> {
       _message = 'Matched ${san(pos, move)}.';
       _index++;
     });
+    final review = widget.onReview;
+    if (_done && _firstRun && review != null) {
+      final saved = await review(_retry.isEmpty);
+      if (!saved && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the review date.')),
+        );
+      }
+    }
   }
 
   @override
