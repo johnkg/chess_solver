@@ -91,7 +91,9 @@ class OpeningBookmarks extends StatelessWidget {
     var earliest = today;
     var due = 0;
     var unscheduled = 0;
+    var clean = 0;
     for (final branch in saved) {
+      if (progress.lastOpeningClean(branch.id) == true) clean++;
       final day = progress.openingDue(branch.id);
       if (day == null) {
         newLine ??= branch;
@@ -104,6 +106,7 @@ class OpeningBookmarks extends StatelessWidget {
         due++;
       }
     }
+    final reviewed = saved.length - unscheduled;
     final next = oldestDue ?? newLine;
     return ExpansionTile(
       subtitle: saved.isEmpty
@@ -126,7 +129,14 @@ class OpeningBookmarks extends StatelessWidget {
               ? 'Open a recurring opening and tap the bookmark on a branch to save it here.'
               : 'Saved lines stay on this device even after a game leaves history.',
         ),
-        if (unscheduled > 0) const Text('New lines have no review date yet.'),
+        if (saved.isNotEmpty)
+          Text(
+            reviewed == 0
+                ? 'No recorded results yet. Finish a new line to see your recall summary.'
+                : 'You recalled $clean of $reviewed reviewed lines without a miss or reveal. '
+                    'Only the latest scheduled test per line counts. '
+                    'No recorded result · $unscheduled',
+          ),
         for (final branch in saved)
           ListTile(
             title: Text(branch.line),

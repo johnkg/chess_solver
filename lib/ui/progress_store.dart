@@ -204,6 +204,12 @@ class ProgressStore extends ChangeNotifier {
   static const _openingKey = 'opening_reviews_v1';
   final Map<String, SrsCard> _openingReviews = {};
 
+  /// Only the latest scheduled result survives. Box zero means a miss or reveal.
+  bool? lastOpeningClean(String id) {
+    final card = _openingReviews[id];
+    return card == null ? null : card.box > 0;
+  }
+
   int? openingDue(String id) => _openingReviews[id]?.due;
 
   Future<bool> _saveOpeningReviews(SharedPreferences prefs) =>
