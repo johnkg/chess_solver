@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../engine/move.dart';
+import '../engine/opening_bookmark.dart';
 import '../engine/pgn.dart';
 import '../engine/piece.dart';
 import '../engine/san.dart';
 import 'board_view.dart';
 import 'game_viewer.dart';
 import 'layout.dart';
+import 'opening_bookmarks.dart';
+import 'progress_store.dart';
 
 /// Games from one validated OpeningPairs group, newest first. Keep the
 /// exact move order so a transposition never changes the replay path.
 class OpeningStudy extends StatefulWidget {
-  const OpeningStudy({super.key, required this.games});
+  const OpeningStudy({super.key, required this.games, this.progress});
+
+  final ProgressStore? progress;
 
   final List<PgnGame> games;
 
@@ -48,7 +53,16 @@ class _OpeningStudyState extends State<OpeningStudy> {
     }
     final limit = ply == 20;
     return Scaffold(
-      appBar: AppBar(title: const Text('Opening branches')),
+      appBar: AppBar(
+        title: const Text('Opening branches'),
+        actions: [
+          if (widget.progress case final progress?)
+            BookmarkAction(
+              progress: progress,
+              id: OpeningBookmark.keyFor(latest.black == 'You', moves),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: screenPadding,

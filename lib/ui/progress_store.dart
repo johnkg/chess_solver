@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/daily.dart';
 import '../engine/mistakes.dart';
+import '../engine/opening_bookmark.dart';
 import '../engine/rating.dart';
 import '../engine/review.dart';
 import '../engine/srs.dart';
@@ -200,6 +201,46 @@ class ProgressStore extends ChangeNotifier {
   static const String _srsKey = 'srs_cards';
   static const String _rushKey = 'rush_best';
   static const String _trainingKey = 'saved_training_v1';
+  static const _bookmarkKey = 'opening_bookmarks_v1';
+  final Map<String, OpeningBookmark> _bookmarks = {};
+  final List<String> _unreadable = [];
+
+  List<OpeningBookmark> get bookmarks => List.unmodifiable(_bookmarks.values);
+  bool hasBookmark(String id) => _bookmarks.containsKey(id);
+  int get unreadableBookmarks => _unreadable.length;
+
+  void _loadBookmarks(Object? rows) {
+    _bookmarks.clear();
+    _unreadable.clear();
+    if (rows is! List) return;
+    for (final id in rows.whereType<String>()) {
+      final branch = OpeningBookmark.decode(id);
+      if (branch == null) {
+        _unreadable.add(id);
+      } else {
+        _bookmarks[id] = branch;
+      }
+    }
+  }
+
+  Future<bool> setBookmark(String id, {required bool saved}) async {
+    if (saved == hasBookmark(id)) return true;
+    if (saved) {
+      final branch = OpeningBookmark.decode(id);
+      if (branch == null) return false;
+      _bookmarks[id] = branch;
+    } else {
+      _bookmarks.remove(id);
+    }
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return await prefs.setStringList(_bookmarkKey, [..._bookmarks.keys, ..._unreadable]);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static const String _savedKey = 'saved_games';
   static const String _puzzleRatingKey = 'puzzle_rating';
   static const String _puzzleCountKey = 'puzzle_rated_count';
@@ -415,6 +456,7 @@ class ProgressStore extends ChangeNotifier {
       _saved
         ..clear()
         ..addAll(prefs.getStringList(_savedKey) ?? const <String>[]);
+      _loadBookmarks(prefs.get(_bookmarkKey));
       _loadTraining(prefs.getString(_trainingKey));
       _loadPersonal(prefs.getString(_personalKey));
       _loadActivity(prefs.getString(_activityKey));
@@ -526,6 +568,8 @@ class ProgressStore extends ChangeNotifier {
     _reviewDays.clear();
     _activity.clear();
     _personal.clear();
+    _bookmarks.clear();
+    _unreadable.clear();
     _saved.clear();
     _training.clear();
     _learned = 0;
@@ -541,6 +585,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.remove('$_srsKey.learned');
       await prefs.remove(_rushKey);
       await prefs.remove(_savedKey);
+      await prefs.remove(_bookmarkKey);
       await prefs.remove(_trainingKey);
       await prefs.remove(_activityKey);
       await prefs.remove(_goalKey);
