@@ -1,0 +1,136 @@
+import 'package:chess_solver/engine/opening_bookmark.dart';
+import 'package:chess_solver/engine/piece.dart';
+import 'package:chess_solver/ui/board_view.dart';
+import 'package:chess_solver/ui/bookmark_recall.dart';
+import 'package:chess_solver/ui/progress_screen.dart';
+import 'package:chess_solver/ui/progress_store.dart';
+import 'package:chess_solver/ui/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  BoardView board(WidgetTester tester) =>
+      tester.widget<BoardView>(find.byType(BoardView));
+
+  Future<void> move(WidgetTester tester, String uci) async {
+    final rect = tester.getRect(find.byType(BoardView));
+    final size = rect.width / 8;
+    for (final start in [0, 2]) {
+      final sq = parseSquare(uci.substring(start, start + 2));
+      final index = board(tester).flipped ? 63 - sq : sq;
+      await tester.tapAt(
+        rect.topLeft +
+            Offset((index % 8 + 0.5) * size, (7.5 - index ~/ 8) * size),
+      );
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> show(WidgetTester tester, Widget home) async {
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(theme: buildTheme(Brightness.light), home: home),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Progress tests a restored Black line without writing any progress',
+    (tester) async {
+      const id = 'b e2e4 e7e5 g1f3 b8c6 f1b5';
+      SharedPreferences.setMockInitialValues({
+        'opening_bookmarks_v1': <String>[id, 'broken', id],
+      });
+      final store = ProgressStore();
+      await store.load();
+      const game = '1. e4 e5 1-0';
+      await store.saveGame(game);
+      await store.reviewPersonal('sample', game, clean: true);
+      final prefs = await SharedPreferences.getInstance();
+      Map<String, Object?> snapshot() => {
+        for (final key in prefs.getKeys()) key: prefs.get(key),
+      };
+      final before = snapshot();
+      final branch = store.bookmarks.single;
+      await show(tester, ProgressScreen(progress: store));
+      await tester.scrollUntilVisible(
+        find.text('Opening bookmarks · 1'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(tester, 'Opening bookmarks · 1');
+      expect(find.text('Skipped invalid lines · 1'), findsOneWidget);
+      await tap(tester, branch.line);
+      await tap(tester, 'Test my recall');
+      expect(find.text(branch.line), findsNothing);
+      expect(board(tester).flipped, isTrue);
+      expect(board(tester).position.toFen(), branch.positions[1].toFen());
+      await move(tester, 'c7c5');
+      expect(find.textContaining('different move'), findsOneWidget);
+      expect(board(tester).position.toFen(), branch.positions[1].toFen());
+      await move(tester, 'e7e5');
+      expect(board(tester).position.toFen(), branch.positions[3].toFen());
+      await move(tester, 'b8c6');
+      expect(find.text('1 of 2 recalled on the first try'), findsOneWidget);
+      expect(board(tester).position.toFen(), branch.positions.last.toFen());
+      await tap(tester, 'Retry missed (1)');
+      expect(board(tester).position.toFen(), branch.positions[1].toFen());
+      await move(tester, 'e7e5');
+      expect(find.text('1 of 1 recalled on the first try'), findsOneWidget);
+      expect(board(tester).position.toFen(), branch.positions[2].toFen());
+      await tap(tester, 'Restart full line');
+      expect(find.text('Black to move · 1 of 2'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Opening line'), findsOneWidget);
+      expect(snapshot(), before);
+      expect(store.bookmarks.single.id, id);
+    },
+  );
+
+  testWidgets('reveals and repeated attempts count once per saved position', (
+    tester,
+  ) async {
+    final branch = OpeningBookmark.decode('w e2e4 e7e5 g1f3 b8c6 f1b5')!;
+    await show(tester, BookmarkRecall(branch: branch));
+    await tap(tester, 'Reveal move');
+    expect(find.textContaining('Saved move · e4'), findsOneWidget);
+    await move(tester, 'd2d4');
+    await move(tester, 'e2e4');
+    await move(tester, 'g1f3');
+    await tap(tester, 'Reveal move');
+    await move(tester, 'f1b5');
+    expect(find.text('1 of 3 recalled on the first try'), findsOneWidget);
+    await tap(tester, 'Retry missed (2)');
+    await move(tester, 'e2e4');
+    expect(board(tester).position.toFen(), branch.positions[4].toFen());
+    await move(tester, 'f1b5');
+    expect(find.text('2 of 2 recalled on the first try'), findsOneWidget);
+  });
+
+  testWidgets('the stored promotion piece must match', (tester) async {
+    final branch = OpeningBookmark.decode(
+      'w a2a4 h7h5 a4a5 h5h4 a5a6 h4h3 a6b7 h3g2 b7a8n',
+    )!;
+    await show(tester, BookmarkRecall(branch: branch));
+    for (final moveName in ['a2a4', 'a4a5', 'a5a6', 'a6b7', 'b7a8']) {
+      await move(tester, moveName);
+    }
+    await tap(tester, pieceName(queen));
+    expect(find.textContaining('different move'), findsOneWidget);
+    await move(tester, 'b7a8');
+    await tap(tester, pieceName(knight));
+    expect(board(tester).position.toFen(), branch.positions.last.toFen());
+    expect(find.text('4 of 5 recalled on the first try'), findsOneWidget);
+  });
+}
