@@ -201,6 +201,34 @@ class ProgressStore extends ChangeNotifier {
   static const String _srsKey = 'srs_cards';
   static const String _rushKey = 'rush_best';
   static const String _trainingKey = 'saved_training_v1';
+  static const _openingKey = 'opening_reviews_v1';
+  final Map<String, SrsCard> _openingReviews = {};
+
+  int? openingDue(String id) => _openingReviews[id]?.due;
+
+  Future<bool> _saveOpeningReviews(SharedPreferences prefs) =>
+      prefs.setStringList(_openingKey, [
+        for (final e in _openingReviews.entries) e.value.encode(e.key),
+      ]);
+
+  Future<bool> reviewOpening(String id, {required bool clean}) async {
+    final day = today;
+    final previous = _openingReviews[id];
+    if (!hasBookmark(id) || (previous != null && previous.due > day)) {
+      return true;
+    }
+    final box = clean
+        ? ((previous?.box ?? 0) + 1).clamp(0, srsIntervals.length - 1).toInt()
+        : 0;
+    _openingReviews[id] = SrsCard(box: box, due: day + srsIntervals[box]);
+    notifyListeners();
+    try {
+      return await _saveOpeningReviews(await SharedPreferences.getInstance());
+    } catch (_) {
+      return false;
+    }
+  }
+
   static const _bookmarkKey = 'opening_bookmarks_v1';
   final Map<String, OpeningBookmark> _bookmarks = {};
   final List<String> _unreadable = [];
@@ -225,6 +253,7 @@ class ProgressStore extends ChangeNotifier {
 
   Future<bool> setBookmark(String id, {required bool saved}) async {
     if (saved == hasBookmark(id)) return true;
+    final prune = !saved && _openingReviews.remove(id) != null;
     if (saved) {
       final branch = OpeningBookmark.decode(id);
       if (branch == null) return false;
@@ -235,7 +264,8 @@ class ProgressStore extends ChangeNotifier {
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
-      return await prefs.setStringList(_bookmarkKey, [..._bookmarks.keys, ..._unreadable]);
+      final ok = await prefs.setStringList(_bookmarkKey, [..._bookmarks.keys, ..._unreadable]);
+      return ok && (!prune || await _saveOpeningReviews(prefs));
     } catch (_) {
       return false;
     }
@@ -457,6 +487,15 @@ class ProgressStore extends ChangeNotifier {
         ..clear()
         ..addAll(prefs.getStringList(_savedKey) ?? const <String>[]);
       _loadBookmarks(prefs.get(_bookmarkKey));
+      _openingReviews.clear();
+      final reviews = prefs.get(_openingKey);
+      if (reviews is List) {
+        for (final row in reviews.whereType<String>()) {
+          if (SrsCard.decode(row) case (final id, final card)) {
+            if (hasBookmark(id) && card.due >= 0) _openingReviews[id] = card;
+          }
+        }
+      }
       _loadTraining(prefs.getString(_trainingKey));
       _loadPersonal(prefs.getString(_personalKey));
       _loadActivity(prefs.getString(_activityKey));
@@ -564,6 +603,7 @@ class ProgressStore extends ChangeNotifier {
     _games.clear();
     _daily.clear();
     _srs.clear();
+    _openingReviews.clear();
     _goalDays = 0;
     _reviewDays.clear();
     _activity.clear();
@@ -586,6 +626,7 @@ class ProgressStore extends ChangeNotifier {
       await prefs.remove(_rushKey);
       await prefs.remove(_savedKey);
       await prefs.remove(_bookmarkKey);
+      await prefs.remove(_openingKey);
       await prefs.remove(_trainingKey);
       await prefs.remove(_activityKey);
       await prefs.remove(_goalKey);

@@ -40,6 +40,28 @@ class BookmarkAction extends StatelessWidget {
   }
 }
 
+class _ReviewDate extends StatelessWidget {
+  const _ReviewDate(this.progress, this.id);
+
+  final ProgressStore progress;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: progress,
+      builder: (context, _) {
+        if (!progress.hasBookmark(id)) return const Text('Unsaved · practice only');
+        final due = progress.openingDue(id);
+        if (due == null) return const Text('Unscheduled');
+        final days = due - progress.today;
+        if (days <= 0) return const Text('Review due');
+        return Text(days == 1 ? 'Review tomorrow' : 'Review in $days days');
+      },
+    );
+  }
+}
+
 class OpeningBookmarks extends StatelessWidget {
   const OpeningBookmarks({super.key, required this.progress});
 
@@ -63,7 +85,13 @@ class OpeningBookmarks extends StatelessWidget {
         for (final branch in saved)
           ListTile(
             title: Text(branch.line),
-            subtitle: Text(branch.blackSide ? 'As Black' : 'As White'),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(branch.blackSide ? 'As Black' : 'As White'),
+                _ReviewDate(progress, branch.id),
+              ],
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -122,14 +150,24 @@ class _SavedLineState extends State<_SavedLine> {
               textAlign: TextAlign.center,
             ),
             gapMedium,
+            _ReviewDate(widget.progress, branch.id),
             FilledButton.icon(
               icon: const Icon(Icons.psychology_outlined),
               label: const Text('Test my recall'),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => BookmarkRecall(branch: branch),
+                  builder: (_) => BookmarkRecall(
+                    branch: branch,
+                    onReview: (clean) =>
+                        widget.progress.reviewOpening(branch.id, clean: clean),
+                  ),
                 ),
               ),
+            ),
+            const Text(
+              'Finish a new or due line without restarting. A miss or reveal '
+              'means review tomorrow. Clean tests space reviews by 3, 7, 14, '
+              'then 30 days. Early tests and retries are practice only.',
             ),
           ],
         ),

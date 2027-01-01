@@ -45,20 +45,21 @@ void main() {
   }
 
   testWidgets(
-    'Progress tests a restored Black line without writing any progress',
+    'Progress tests a restored Black line and only saves its review date',
     (tester) async {
       const id = 'b e2e4 e7e5 g1f3 b8c6 f1b5';
       SharedPreferences.setMockInitialValues({
         'opening_bookmarks_v1': <String>[id, 'broken', id],
       });
-      final store = ProgressStore();
+      final store = ProgressStore(now: () => DateTime(2026, 12, 31));
       await store.load();
       const game = '1. e4 e5 1-0';
       await store.saveGame(game);
       await store.reviewPersonal('sample', game, clean: true);
       final prefs = await SharedPreferences.getInstance();
       Map<String, Object?> snapshot() => {
-        for (final key in prefs.getKeys()) key: prefs.get(key),
+        for (final key in prefs.getKeys())
+          if (key != 'opening_reviews_v1') key: prefs.get(key),
       };
       final before = snapshot();
       final branch = store.bookmarks.single;
@@ -70,6 +71,7 @@ void main() {
       );
       await tap(tester, 'Opening bookmarks · 1');
       expect(find.text('Skipped invalid lines · 1'), findsOneWidget);
+      expect(find.text('Unscheduled'), findsOneWidget);
       await tap(tester, branch.line);
       await tap(tester, 'Test my recall');
       expect(find.text(branch.line), findsNothing);
@@ -93,6 +95,10 @@ void main() {
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.text('Opening line'), findsOneWidget);
+      expect(find.text('Review tomorrow'), findsOneWidget);
+      final restored = ProgressStore(now: () => DateTime(2027, 1, 1));
+      await restored.load();
+      expect(restored.openingDue(id), restored.today);
       expect(snapshot(), before);
       expect(store.bookmarks.single.id, id);
     },
@@ -102,7 +108,11 @@ void main() {
     tester,
   ) async {
     final branch = OpeningBookmark.decode('w e2e4 e7e5 g1f3 b8c6 f1b5')!;
-    await show(tester, BookmarkRecall(branch: branch));
+    final results = <bool>[];
+    await show(tester, BookmarkRecall(branch: branch, onReview: (clean) async {
+      results.add(clean);
+      return true;
+    }));
     await tap(tester, 'Reveal move');
     expect(find.textContaining('Saved move · e4'), findsOneWidget);
     await move(tester, 'd2d4');
@@ -116,6 +126,38 @@ void main() {
     expect(board(tester).position.toFen(), branch.positions[4].toFen());
     await move(tester, 'f1b5');
     expect(find.text('2 of 2 recalled on the first try'), findsOneWidget);
+    await tap(tester, 'Restart full line');
+    await move(tester, 'e2e4');
+    await move(tester, 'g1f3');
+    await move(tester, 'f1b5');
+    expect(results, [false]);
+  });
+
+  test('opening dates survive reload, ignore early tests and reset on misses', () async {
+    const id = 'w e2e4 e7e5';
+    SharedPreferences.setMockInitialValues({
+      'opening_bookmarks_v1': <String>[id],
+      'opening_reviews_v1': <String>['$id:99:321', 'broken'],
+    });
+    var date = DateTime(2028, 2, 27, 23, 59);
+    final store = ProgressStore(now: () => date);
+    await store.load();
+    expect(store.openingDue(id), isNull);
+    await store.reviewOpening(id, clean: true);
+    await store.reviewOpening(id, clean: false);
+    date = DateTime(2028, 3, 1);
+    final restored = ProgressStore(now: () => date);
+    await restored.load();
+    expect(restored.openingDue(id), restored.today);
+    await restored.reviewOpening(id, clean: true);
+    expect(restored.openingDue(id), restored.today + 7);
+    date = DateTime(2028, 3, 9);
+    await restored.reviewOpening(id, clean: false);
+    expect(restored.openingDue(id), restored.today + 1);
+    await restored.setBookmark(id, saved: false);
+    await restored.setBookmark(id, saved: true);
+    await store.load();
+    expect(store.openingDue(id), isNull);
   });
 
   testWidgets('the stored promotion piece must match', (tester) async {
