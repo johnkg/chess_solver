@@ -134,8 +134,13 @@ class OpeningBookmarks extends StatelessWidget {
             reviewed == 0
                 ? 'No recorded results yet. Finish a new line to see your recall summary.'
                 : 'You recalled $clean of $reviewed reviewed lines without a miss or reveal. '
-                    'Only the latest scheduled test per line counts. '
-                    'No recorded result · $unscheduled',
+                    'Only the latest scheduled test per line counts.',
+          ),
+        if (unscheduled > 0)
+          Text(
+            unscheduled == 1
+                ? '1 new line has no recorded result. It counts as neither a miss nor a success.'
+                : '$unscheduled new lines have no recorded result. They count as neither misses nor successes.',
           ),
         for (final branch in saved)
           ListTile(
