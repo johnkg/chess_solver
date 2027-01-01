@@ -139,7 +139,10 @@ void main() {
     expect(find.text('2 due · 1 new · 1 upcoming'), findsOneWidget);
     await tap(tester, 'Opening bookmarks · 4');
     expect(find.textContaining('2 of 3 reviewed lines'), findsOneWidget);
-    expect(find.textContaining('No recorded result · 1'), findsOneWidget);
+    expect(
+      find.text('1 new line has no recorded result. It counts as neither a miss nor a success.'),
+      findsOneWidget,
+    );
     expect(store.lastOpeningClean('w c2c4 e7e5'), isNull);
 
     Future<void> back() async {
@@ -177,6 +180,7 @@ void main() {
     expect(find.text('Test a new line'), findsNothing);
     expect(store.openingDue(later), day + 1);
     expect(find.textContaining('4 of 4 reviewed lines'), findsOneWidget);
+    expect(find.textContaining('no recorded result'), findsNothing);
   });
 
   testWidgets('reveals and repeated attempts count once per saved position', (
