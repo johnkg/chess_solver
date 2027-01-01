@@ -118,7 +118,7 @@ void main() {
     final day = store.today;
     SharedPreferences.setMockInitialValues({
       'opening_bookmarks_v1': <String>[
-        white, black, white, later, 'broken', 'w c2c4 e7e5',
+        black, white, white, later, 'broken', 'w c2c4 e7e5',
       ],
       'opening_reviews_v1': <String>[
         '$white:0:$day',
@@ -135,6 +135,35 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('2 due · 1 new · 1 upcoming'), findsOneWidget);
+    await tap(tester, 'Opening bookmarks · 4');
+
+    Future<void> back() async {
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+
+    await tap(tester, 'Review oldest due line');
+    expect(board(tester).flipped, isTrue);
+    await back();
+    expect(store.openingDue(black), day - 1);
+    await tap(tester, 'Review oldest due line');
+    await move(tester, 'e7e5');
+    await back();
+    expect(store.openingDue(black), day + 7);
+
+    await tap(tester, 'Review oldest due line');
+    expect(board(tester).flipped, isFalse);
+    await move(tester, 'e2e4');
+    await back();
+    expect(store.openingDue(white), day + 3);
+
+    await tap(tester, 'Test a new line');
+    await move(tester, 'c2c4');
+    await back();
+    expect(find.text('0 due · 0 new · 4 upcoming'), findsOneWidget);
+    expect(find.text('Review oldest due line'), findsNothing);
+    expect(find.text('Test a new line'), findsNothing);
+    expect(store.openingDue(later), day + 1);
   });
 
   testWidgets('reveals and repeated attempts count once per saved position', (

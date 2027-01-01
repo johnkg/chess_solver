@@ -62,6 +62,21 @@ class _ReviewDate extends StatelessWidget {
   }
 }
 
+void _startRecall(
+  BuildContext context,
+  ProgressStore progress,
+  OpeningBookmark branch,
+) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BookmarkRecall(
+        branch: branch,
+        onReview: (clean) => progress.reviewOpening(branch.id, clean: clean),
+      ),
+    ),
+  );
+}
+
 class OpeningBookmarks extends StatelessWidget {
   const OpeningBookmarks({super.key, required this.progress});
 
@@ -71,16 +86,25 @@ class OpeningBookmarks extends StatelessWidget {
   Widget build(BuildContext context) {
     final saved = progress.bookmarks.reversed;
     final today = progress.today;
+    OpeningBookmark? oldestDue;
+    OpeningBookmark? newLine;
+    var earliest = today;
     var due = 0;
     var unscheduled = 0;
     for (final branch in saved) {
       final day = progress.openingDue(branch.id);
       if (day == null) {
+        newLine ??= branch;
         unscheduled++;
       } else if (day <= today) {
+        if (oldestDue == null || day < earliest) {
+          earliest = day;
+          oldestDue = branch;
+        }
         due++;
       }
     }
+    final next = oldestDue ?? newLine;
     return ExpansionTile(
       subtitle: saved.isEmpty
           ? null
@@ -89,6 +113,12 @@ class OpeningBookmarks extends StatelessWidget {
       title: Text('Opening bookmarks · ${saved.length}'),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (next != null)
+          FilledButton.icon(
+            icon: const Icon(Icons.psychology_outlined),
+            label: Text(due > 0 ? 'Review oldest due line' : 'Test a new line'),
+            onPressed: () => _startRecall(context, progress, next),
+          ),
         if (progress.unreadableBookmarks > 0)
           Text('Skipped invalid lines · ${progress.unreadableBookmarks}'),
         Text(
@@ -169,15 +199,7 @@ class _SavedLineState extends State<_SavedLine> {
             FilledButton.icon(
               icon: const Icon(Icons.psychology_outlined),
               label: const Text('Test my recall'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => BookmarkRecall(
-                    branch: branch,
-                    onReview: (clean) =>
-                        widget.progress.reviewOpening(branch.id, clean: clean),
-                  ),
-                ),
-              ),
+              onPressed: () => _startRecall(context, widget.progress, branch),
             ),
             const Text(
               'Finish a new or due line without restarting. A miss or reveal '
