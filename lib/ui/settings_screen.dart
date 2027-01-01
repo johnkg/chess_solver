@@ -224,7 +224,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ? 'Progress cleared.'
                             : _confirmReset
                                 ? 'This cannot be undone. Tap the button again to clear it, or leave this screen to cancel.'
-                                : 'Clears solved puzzles, weak spots, your rating and the daily streak. Settings stay.',
+                                : 'Clears progress, saved games, opening bookmarks and review schedules. Settings stay.',
                         style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],

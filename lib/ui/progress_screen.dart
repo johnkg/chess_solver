@@ -16,6 +16,7 @@ import 'labels.dart';
 import 'layout.dart';
 import 'line_trainer.dart' show lineProgressId;
 import 'mate_chances_screen.dart';
+import 'opening_bookmarks.dart';
 import 'opening_study.dart';
 import 'progress_store.dart';
 import 'theme.dart';
@@ -89,6 +90,7 @@ class ProgressScreen extends StatelessWidget {
                 for (final b in badges) _BadgeRow(badge: b),
                 const SectionLabel('Games to review'),
                 TrainingFocus(progress: progress),
+                OpeningBookmarks(progress: progress),
                 _SavedGames(progress: progress),
               ],
             );
@@ -393,7 +395,7 @@ class _SavedGames extends StatelessWidget {
                 icon: const Icon(Icons.account_tree_outlined),
                 label: Text('Study as ${group.key.side} · ${group.key.line}'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => OpeningStudy(games: group.value),
+                  builder: (_) => OpeningStudy(games: group.value, progress: progress),
                 )),
               ),
             ],
