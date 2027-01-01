@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/opening_bookmark.dart';
 import 'board_view.dart';
+import 'bookmark_recall.dart';
 import 'controls.dart';
 import 'layout.dart';
 import 'progress_store.dart';
@@ -119,6 +120,16 @@ class _SavedLineState extends State<_SavedLine> {
             Text(
               'Step $_ply of ${branch.moves.length}',
               textAlign: TextAlign.center,
+            ),
+            gapMedium,
+            FilledButton.icon(
+              icon: const Icon(Icons.psychology_outlined),
+              label: const Text('Test my recall'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => BookmarkRecall(branch: branch),
+                ),
+              ),
             ),
           ],
         ),
