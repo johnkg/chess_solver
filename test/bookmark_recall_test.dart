@@ -73,6 +73,7 @@ void main() {
       await tap(tester, 'Opening bookmarks · 1');
       expect(find.text('Skipped invalid lines · 1'), findsOneWidget);
       expect(find.text('Unscheduled'), findsOneWidget);
+      expect(find.textContaining('No recorded results yet'), findsOneWidget);
       await tap(tester, branch.line);
       await tap(tester, 'Test my recall');
       expect(find.text(branch.line), findsNothing);
@@ -100,6 +101,7 @@ void main() {
       final restored = ProgressStore(now: () => DateTime(2027, 1, 1));
       await restored.load();
       expect(restored.openingDue(id), restored.today);
+      expect(restored.lastOpeningClean(id), isFalse);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.text('0 due · 0 new · 1 upcoming'), findsOneWidget);
@@ -136,6 +138,9 @@ void main() {
     );
     expect(find.text('2 due · 1 new · 1 upcoming'), findsOneWidget);
     await tap(tester, 'Opening bookmarks · 4');
+    expect(find.textContaining('2 of 3 reviewed lines'), findsOneWidget);
+    expect(find.textContaining('No recorded result · 1'), findsOneWidget);
+    expect(store.lastOpeningClean('w c2c4 e7e5'), isNull);
 
     Future<void> back() async {
       await tester.tap(find.byType(BackButton));
@@ -171,6 +176,7 @@ void main() {
     expect(find.text('Review oldest due line'), findsNothing);
     expect(find.text('Test a new line'), findsNothing);
     expect(store.openingDue(later), day + 1);
+    expect(find.textContaining('4 of 4 reviewed lines'), findsOneWidget);
   });
 
   testWidgets('reveals and repeated attempts count once per saved position', (
