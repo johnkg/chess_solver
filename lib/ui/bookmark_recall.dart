@@ -115,7 +115,38 @@ class _BookmarkRecallState extends State<BookmarkRecall> {
     final pos = _branch.positions[_ply];
     final last = _ply == 0 ? null : _branch.moves[_ply - 1];
     return Scaffold(
-      appBar: AppBar(title: const Text('Recall saved moves')),
+      appBar: AppBar(
+        title: const Text('Recall saved moves'),
+        actions: [
+          if (widget.onReview != null)
+            IconButton(
+              tooltip: 'How opening reviews work',
+              icon: const Icon(Icons.help_outline),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  scrollable: true,
+                  title: const Text('How opening reviews work'),
+                  content: const Text(
+                    'New lines have no date. Due lines are ready today or overdue. '
+                    'Finish a new or due saved line without restarting to set its next date.\n\n'
+                    'Match every move on your first try to review in 3 days, '
+                    'then 7, 14 and 30 days on later clean reviews. '
+                    'A reveal or a different legal move resets the interval to one day.\n\n'
+                    'Early practice, retries and restarts leave dates unchanged. '
+                    'The score measures how well you remember your saved moves.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: screenPadding,

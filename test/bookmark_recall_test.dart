@@ -144,6 +144,13 @@ void main() {
 
     await tap(tester, 'Review oldest due line');
     expect(board(tester).flipped, isTrue);
+    await tester.tap(find.byTooltip('How opening reviews work'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ready today or overdue'), findsOneWidget);
+    expect(find.textContaining('resets the interval to one day'), findsOneWidget);
+    await tap(tester, 'Close');
+    expect(find.text('Black to move · 1 of 1'), findsOneWidget);
+    expect(store.openingDue(black), day - 1);
     await back();
     expect(store.openingDue(black), day - 1);
     await tap(tester, 'Review oldest due line');
